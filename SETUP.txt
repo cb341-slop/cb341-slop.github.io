@@ -8,6 +8,9 @@ and Website links come from repository metadata. The homepage's own repository
 is omitted. Only repositories with an HTTP/HTTPS Website URL are listed.
 No separate project catalogue needs editing.
 
+Local pages with artifact: true in their Jekyll front matter are also listed.
+See README.md for the folder convention. Local pages deploy with this repository.
+
 Builds run on pushes to main, manually, and daily at 05:23 UTC (schedule timing
 can vary). Changes in other repositories appear at the next successful build.
 GitHub may disable scheduled workflows after 60 days of repository inactivity;

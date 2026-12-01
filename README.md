@@ -2,7 +2,24 @@
 
 Organization homepage and automatically updated project index for cb341-slop.
 
-Jekyll generates the list from `site.github.public_repositories`, showing only repositories with an HTTP or HTTPS URL in their Website field. Project titles link to that page, with Source links afterward. Names, descriptions, and languages also come from GitHub metadata. Update those fields on each repository; no manual index edits are needed.
+Jekyll lists local artifact pages alongside public repositories with an HTTP or HTTPS Website URL from `site.github.public_repositories`. Project names open the demo, followed by a source link. No manual index edits are needed.
+
+## Add an artifact
+
+Create `<project-name>/index.html` with this header before the HTML:
+
+```yaml
+---
+layout: null
+artifact: true
+title: My project
+description: What the demo does.
+---
+```
+
+Keep assets and companion pages in the same folder, use relative links, and include a favicon. Jekyll discovers the entry automatically; companion pages need no metadata. An optional `last_modified_at` timestamp populates the date column; otherwise it shows a dash. Push to deploy the page and refresh the index together.
+
+For projects in separate repositories, update their GitHub description and Website fields.
 
 ## Development
 

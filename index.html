@@ -27,8 +27,18 @@ layout: null
     <hr>
     <div class="listing">
     <table aria-label="Project pages">
-      <thead><tr><th scope="col">Name</th><th scope="col">Last push</th><th scope="col">Description</th><th scope="col">Source</th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col">Last updated</th><th scope="col">Description</th><th scope="col">Source</th></tr></thead>
       <tbody>
+      {%- assign artifacts = site.pages | where: 'artifact', true | sort_natural: 'title' -%}
+      {%- for artifact in artifacts -%}
+        {%- assign page_count = page_count | plus: 1 -%}
+        <tr>
+          <td class="name"><a href="{{ artifact.url | relative_url }}">{{ artifact.url | remove_first: '/' | escape }}</a></td>
+          <td>{% if artifact.last_modified_at %}<time datetime="{{ artifact.last_modified_at | date_to_xmlschema }}">{{ artifact.last_modified_at | date: '%Y-%m-%d %H:%M' }}</time>{% else %}—{% endif %}</td>
+          <td>{{ artifact.description | strip | default: '-' | escape }}</td>
+          <td><a href="https://github.com/{{ site.repository }}/blob/main/{{ artifact.path | escape }}">source</a></td>
+        </tr>
+      {%- endfor -%}
       {%- for repo in repositories -%}
         {%- unless repo.name == 'cb341-slop.github.io' -%}
         {%- assign homepage_start = repo.homepage | slice: 0, 8 -%}

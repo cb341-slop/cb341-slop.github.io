@@ -1,0 +1,551 @@
+---
+layout: null
+artifact: true
+title: "Linux permission matrix"
+description: "Explore Linux file permissions and access rules."
+last_modified_at: "2026-11-26T18:41:00.471624+00:00"
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Linux permission matrix</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main>
+<section id="linux-permissions-matrix" aria-labelledby="permission-matrix-title">
+  <style>
+    #linux-permissions-matrix {
+      --matrix-surface: var(--background, Canvas);
+      --matrix-text: var(--foreground, CanvasText);
+      --matrix-line: var(--border, color-mix(in srgb, var(--matrix-text) 20%, var(--matrix-surface)));
+      --matrix-subtle: var(--muted, color-mix(in srgb, var(--matrix-text) 7%, var(--matrix-surface)));
+      --matrix-secondary: var(--muted-foreground, color-mix(in srgb, var(--matrix-text) 72%, var(--matrix-surface)));
+      box-sizing: border-box;
+      inline-size: 100%;
+      max-inline-size: 62rem;
+      margin-inline: auto;
+      padding: 1rem;
+      display: grid;
+      gap: 1rem;
+      color: var(--matrix-text);
+      font-family: system-ui, sans-serif;
+      font-size: var(--font-size-base, 14px);
+    }
+    #linux-permissions-matrix :is(h2, h3, p) { margin: 0; }
+    #linux-permissions-matrix .text-muted { color: var(--matrix-secondary); }
+    #linux-permissions-matrix .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #linux-permissions-matrix .workspace {
+      display: grid;
+      grid-template-columns: 17rem minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    #linux-permissions-matrix :is(.filesystem, .access-panel) { min-inline-size: 0; }
+    #linux-permissions-matrix .panel-title {
+      margin-block: 0 .65em;
+      padding-block-end: .55em;
+      border-block-end: 1px solid var(--matrix-line);
+    }
+    #linux-permissions-matrix .mode-editors,
+    #linux-permissions-matrix .file-tree { display: grid; gap: 1em; }
+    #linux-permissions-matrix .file-tree {
+      margin-inline-start: .45em;
+      padding-inline-start: .85em;
+      border-inline-start: 1px solid var(--matrix-line);
+    }
+    #linux-permissions-matrix fieldset { min-inline-size: 0; border: 0; margin: 0; padding: 0; }
+    #linux-permissions-matrix legend { padding: 0; margin-block-end: .4em; }
+    #linux-permissions-matrix .mode-editor { display: grid; gap: .55em; }
+    #linux-permissions-matrix .permission-line {
+      display: grid;
+      grid-template-columns: 1ch repeat(3, minmax(0, 4.75em));
+      align-items: end;
+      gap: .35em;
+      font-family: ui-monospace, monospace;
+    }
+    #linux-permissions-matrix .type-marker { align-self: end; padding-block-end: .35em; }
+    #linux-permissions-matrix .permission-class { display: grid; gap: .2em; text-align: center; }
+    #linux-permissions-matrix .permission-triplet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #linux-permissions-matrix .permission-bit {
+      min-inline-size: 0;
+      border: 0;
+      border: 1px solid var(--matrix-line);
+      background: var(--matrix-surface);
+      color: var(--matrix-secondary);
+      font: inherit;
+      padding: .35em 0;
+    }
+    #linux-permissions-matrix .permission-bit:first-child { border-start-start-radius: .3em; border-end-start-radius: .3em; }
+    #linux-permissions-matrix .permission-bit:last-child { border-start-end-radius: .3em; border-end-end-radius: .3em; }
+    #linux-permissions-matrix .permission-bit + .permission-bit { border-inline-start: 0; }
+    #linux-permissions-matrix .permission-bit[aria-pressed="true"] {
+      background: var(--accent, var(--matrix-subtle));
+      color: var(--accent-foreground, var(--matrix-text));
+    }
+    #linux-permissions-matrix .permission-bit:hover { box-shadow: inset 0 -2px currentColor; }
+    #linux-permissions-matrix .permission-bit:focus-visible { position: relative; z-index: 1; }
+    #linux-permissions-matrix .mode-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .55em;
+    }
+    #linux-permissions-matrix .octal-field { inline-size: 6ch; }
+    #linux-permissions-matrix .owner-group { display: flex; flex-wrap: wrap; align-items: center; gap: .55em; }
+    #linux-permissions-matrix .special-bits { display: grid; gap: .25em; }
+    #linux-permissions-matrix .special-bits .form-check-label { overflow-wrap: anywhere; }
+    #linux-permissions-matrix .bit-values { margin-block: 1em 0; }
+    #linux-permissions-matrix .mode-presets { display: flex; flex-wrap: wrap; gap: .45em; }
+    #linux-permissions-matrix .command-panel { display: grid; gap: .45em; margin-block-start: 1em; }
+    #linux-permissions-matrix .command-actions { display: flex; align-items: center; gap: .65em; }
+    #linux-permissions-matrix .command-code {
+      margin: 0;
+      padding: .65em;
+      background: var(--matrix-subtle);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #linux-permissions-matrix .access-table {
+      table-layout: fixed;
+      inline-size: 100%;
+      margin: 0;
+      border-collapse: collapse;
+    }
+    #linux-permissions-matrix .access-table .user-columns { width: 4rem; }
+    #linux-permissions-matrix .access-table :is(th, td) {
+      vertical-align: middle;
+      padding: .42em .5em;
+      border-block-end: 1px solid var(--matrix-line);
+      text-align: start;
+    }
+    #linux-permissions-matrix .access-table :is(th, td):not(:first-child) {
+      text-align: center;
+      padding-inline: .15em;
+      white-space: nowrap;
+    }
+    #linux-permissions-matrix .access-table thead th { vertical-align: bottom; }
+    #linux-permissions-matrix .access-table small { display: block; margin-block-start: .12em; }
+    #linux-permissions-matrix .access-table .group-heading { background: var(--matrix-subtle); padding: 0; }
+    #linux-permissions-matrix .section-toggle {
+      display: flex;
+      align-items: center;
+      gap: .55em;
+      inline-size: 100%;
+      padding: .6em .5em;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: start;
+    }
+    #linux-permissions-matrix .section-toggle:hover { background: var(--accent, var(--matrix-line)); }
+    #linux-permissions-matrix .section-toggle[aria-expanded="true"] span { transform: rotate(90deg); }
+    #linux-permissions-matrix [data-section-body][hidden] { display: none; }
+    #linux-permissions-matrix .access-table th[scope="row"] { font-weight: 500; }
+    #linux-permissions-matrix .access-table td:is(.allowed, .denied) {
+      background-color: color-mix(in srgb, var(--result-color) 48%, var(--background, Canvas));
+      border-inline-start: 2px solid var(--background, Canvas);
+      color: var(--foreground, CanvasText);
+      font-weight: 500;
+    }
+    #linux-permissions-matrix .access-table td.allowed { --result-color: var(--green, #22c55e); }
+    #linux-permissions-matrix .access-table td.denied { --result-color: var(--red, #ef4444); }
+    #linux-permissions-matrix .model { margin-block-start: .5em; }
+    #linux-permissions-matrix .assumptions { max-inline-size: 68ch; }
+    @media (max-width: 700px) {
+      #linux-permissions-matrix .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 400px) {
+      #linux-permissions-matrix { padding-inline: .5rem; }
+      #linux-permissions-matrix .access-table .user-columns { width: 3.125rem; }
+      #linux-permissions-matrix .access-table :is(th, td) { padding-inline: .15em; }
+      #linux-permissions-matrix .access-table thead small { display: none; }
+    }
+    @media (pointer: coarse) {
+      #linux-permissions-matrix .permission-line { grid-template-columns: 1ch repeat(3, minmax(0, 1fr)); }
+      #linux-permissions-matrix .permission-bit { min-block-size: 44px; }
+    }
+  </style>
+
+  <h2 id="permission-matrix-title">Linux permission matrix</h2>
+  <div class="workspace">
+    <section class="filesystem" aria-labelledby="filesystem-title">
+      <h3 id="filesystem-title" class="panel-title">Filesystem</h3>
+      <div class="mode-editors" data-editors></div>
+      <div class="mode-presets bit-values">
+        <button class="btn" type="button" data-mode-preset="0000">Set both modes to 0000</button>
+        <button class="btn" type="button" data-mode-preset="7777">Set both modes to 7777</button>
+      </div>
+      <p class="text-small text-muted bit-values">
+        <code>r=4</code> <code>w=2</code> <code>x=1</code> per class.
+        Special bits <code>setuid=4</code> <code>setgid=2</code> <code>sticky=1</code>.
+      </p>
+      <div class="command-panel" data-command-panel="file">
+        <div class="command-actions">
+          <button class="btn" type="button" data-copy-command>Copy file command</button>
+          <span class="text-small text-muted" role="status" data-copy-status></span>
+        </div>
+        <pre class="command-code"><code></code></pre>
+      </div>
+      <div class="command-panel" data-command-panel="directory">
+        <div class="command-actions">
+          <button class="btn" type="button" data-copy-command>Copy directory command</button>
+          <span class="text-small text-muted" role="status" data-copy-status></span>
+        </div>
+        <pre class="command-code"><code></code></pre>
+      </div>
+    </section>
+    <section class="access-panel" aria-labelledby="access-panel-title">
+      <h3 id="access-panel-title" class="panel-title">User access</h3>
+      <table class="table table-sm access-table" data-results>
+        <caption class="sr-only">Access by operation and user</caption>
+        <colgroup><col><col class="user-columns" span="4"></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Operation</th>
+            <th scope="col">Alice<small class="text-small text-muted" data-user-group="Alice">alice</small></th>
+            <th scope="col">Bob<small class="text-small text-muted" data-user-group="Bob">bob</small></th>
+            <th scope="col">Casey<small class="text-small text-muted">team</small></th>
+            <th scope="col">Guest<small class="text-small text-muted">visitors</small></th>
+          </tr>
+        </thead>
+      </table>
+    </section>
+  </div>
+  <details class="assumptions">
+    <summary class="cursor-interaction">Rules and assumptions</summary>
+    <p class="model text-small text-muted">Linux selects one class per object. The owner class takes precedence over group membership. The sticky bit adds an ownership check to removal, rename, and replacement. An unprivileged caller must own the directory or the affected entry as well as have directory write and search permission.</p>
+    <p class="model text-small text-muted">All four users are unprivileged and can traverse the ancestors of <code>public/</code>. The group shown under each user is their primary group. The example uses a regular native executable on a writable Linux filesystem with ordinary mode-bit checks, caller-group creation by default, no ACLs, and no mount or security policy restrictions on execution or set-ID. File writes open the existing file without <code>O_CREAT</code>. New names are unused. Hard links use <code>fs.protected_hardlinks=1</code>.</p>
+    <p class="model text-small text-muted">On Linux, directory setuid and regular-file sticky have no effect on these operations. Create, rename, and link checks refer to this one directory. Each row starts from the same state.</p>
+  </details>
+
+  <script>
+    (() => {
+      const root = document.getElementById("linux-permissions-matrix");
+      const editors = root.querySelector("[data-editors]");
+      const results = root.querySelector("[data-results]");
+      const modePresets = root.querySelectorAll("[data-mode-preset]");
+
+      const dir = { name: "public/", owner: "Alice", mode: 0o1773, type: "d" };
+      const file = { name: "public/tool", owner: "Bob", mode: 0o0750, type: "-" };
+      const users = [
+        { name: "Alice", group: "alice" },
+        { name: "Bob", group: "bob" },
+        { name: "Casey", group: "team" },
+        { name: "Guest", group: "visitors" }
+      ];
+      const groups = users.map(user => user.group);
+      const classes = [["Owner", 6], ["Group", 3], ["Other", 0]];
+      const bits = [["r", 4, "read"], ["w", 2, "write"], ["x", 1, "execute / search"]];
+      const special = [["Setuid", 0o4000], ["Setgid", 0o2000], ["Sticky", 0o1000]];
+      const octal = mode => mode.toString(8).padStart(4, "0");
+      const has = (value, mask) => (value & mask) === mask;
+
+      function symbolic(object) {
+        const ordinary = classes.map(([, shift]) => bits.map(([letter, bit]) =>
+          has(object.mode, bit << shift) ? letter : "-"
+        ));
+        special.forEach(([, bit], index) => {
+          if (has(object.mode, bit)) {
+            const letter = index === 2 ? "t" : "s";
+            ordinary[index][2] = ordinary[index][2] === "x" ? letter : letter.toUpperCase();
+          }
+        });
+        return object.type + ordinary.flat().join("");
+      }
+
+      function access(object, user) {
+        const [label, shift] = classes[user.name === object.owner ? 0 : user.group === "team" ? 1 : 2];
+        return { label, bits: (object.mode >> shift) & 7 };
+      }
+
+      function checks(user) {
+        const directory = access(dir, user);
+        const target = access(file, user);
+        const search = has(directory.bits, 1);
+        const list = has(directory.bits, 4);
+        const entries = has(directory.bits, 3);
+        const ownsDir = user.name === dir.owner;
+        const ownsFile = user.name === file.owner;
+        const passesSticky = !has(dir.mode, 0o1000) || ownsDir || ownsFile;
+        const changeEntry = entries && passesSticky;
+        const execute = search && has(target.bits, 1);
+        const protectedSource = has(file.mode, 0o4000) || has(file.mode, 0o2010);
+        return {
+          directory: directory.label,
+          target: target.label,
+          dirStat: true,
+          list,
+          listDetails: list && search,
+          search,
+          dirChmod: ownsDir,
+          stat: search,
+          read: search && has(target.bits, 4),
+          write: search && has(target.bits, 2),
+          readWrite: search && has(target.bits, 6),
+          execute,
+          fileChmod: search && ownsFile,
+          effectiveUser: execute ? (has(file.mode, 0o4000) ? file.owner : user.name) : "—",
+          effectiveGroup: execute ? (has(file.mode, 0o2000) ? "team" : user.group) : "—",
+          entries,
+          newEntryGroup: entries ? (has(dir.mode, 0o2000) ? "team" : user.group) : "—",
+          passesSticky,
+          changeEntry,
+          hardLink: entries && (ownsFile || (!protectedSource && has(target.bits, 6))),
+          removeDir: false,
+          removeEmptyDir: "Parent"
+        };
+      }
+
+      const sections = [
+        ["Directory · public/", [
+          ["Permission class", "", "directory"],
+          ["Create a file, folder, or symlink", "Directory w + x", "entries"],
+          ["Owning group of a new file", "Directory setgid on → team · off → creator’s group", "newEntryGroup"],
+          ["Remove tool (unlink)", "Directory w + x + sticky check", "changeEntry"],
+          ["Rename tool to a new name", "Directory w + x + sticky check", "changeEntry"],
+          ["Pass sticky ownership check", "If sticky is on: directory owner or file owner", "passesSticky"],
+          ["Check directory exists / stat", "Search ancestors", "dirStat"],
+          ["List entry names", "Directory r", "list"],
+          ["List names with metadata", "Directory r + x", "listDetails"],
+          ["Enter directory (cd)", "Directory x", "search"],
+          ["Check whether a given name exists", "Directory x · supply the name", "search"],
+          ["Change directory mode", "Directory owner", "dirChmod"]
+        ]],
+        ["Regular file · public/tool", [
+          ["Permission class", "", "target"],
+          ["Execute native binary", "Directory x + file x", "execute"],
+          ["Effective user when run", "Setuid on → Bob · off → person running it", "effectiveUser"],
+          ["Effective group when run", "File setgid → team", "effectiveGroup"],
+          ["View file metadata (stat)", "Directory x · file mode, owner, size", "stat"],
+          ["Read contents / copy out", "Directory x + file r", "read"],
+          ["Append to existing file", "Directory x + file w", "write"],
+          ["Overwrite / truncate", "Directory x + file w", "write"],
+          ["Open for read and write", "Directory x + file r + w", "readWrite"],
+          ["Change file mode", "Directory x + file owner", "fileChmod"]
+        ]],
+        ["Directory entries · inside public/", [
+          ["Hard-link tool to a new name", "Directory w + x + hard-link policy", "hardLink"],
+          ["Replace tool with your own entry", "Directory w + x + sticky check on tool", "changeEntry"],
+          ["Remove public/ with rmdir now", "public/ still contains tool", "removeDir"],
+          ["Remove public/ with rmdir once empty", "Depends on parent directory rules", "removeEmptyDir"]
+        ]]
+      ];
+
+      const sectionBodies = sections.map(([title, rows], index) => {
+        const heading = document.createElement("tbody");
+        const body = document.createElement("tbody");
+        body.id = `permission-section-${index}`;
+        body.setAttribute("data-section-body", "");
+        heading.innerHTML = `<tr><th class="group-heading" colspan="5">
+          <button class="section-toggle cursor-interaction" type="button" aria-expanded="true" aria-controls="${body.id}">
+            <span aria-hidden="true">▸</span>${title}
+          </button>
+        </th></tr>`;
+        const toggle = heading.querySelector("button");
+        toggle.addEventListener("click", () => {
+          body.hidden = !body.hidden;
+          toggle.setAttribute("aria-expanded", String(!body.hidden));
+        });
+        results.append(heading, body);
+        return { body, rows };
+      });
+
+      function drawResults() {
+        refreshCommands.forEach(refresh => refresh());
+        const outcomes = users.map(checks);
+        for (const { body, rows } of sectionBodies) {
+          body.innerHTML = rows.map(([label, rule, key]) => `<tr>
+            <th scope="row">${label}${rule ? `<small class="text-small text-muted">${rule}</small>` : ""}</th>
+            ${outcomes.map(outcome => {
+              const result = outcome[key];
+              if (typeof result === "string") return `<td>${result}</td>`;
+              return result
+                ? '<td class="allowed">Yes</td>'
+                : '<td class="denied">No</td>';
+            }).join("")}
+          </tr>`).join("");
+        }
+      }
+
+      function bindCommand(panelName, object) {
+        const panel = root.querySelector(`[data-command-panel="${panelName}"]`);
+        const command = panel.querySelector("code");
+        const status = panel.querySelector("[data-copy-status]");
+        panel.querySelector("[data-copy-command]").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(command.textContent);
+            status.textContent = "Copied";
+            return;
+          } catch {}
+
+          const selection = document.getSelection();
+          selection.selectAllChildren(command);
+          status.textContent = "Use copy shortcut";
+          try {
+            if (document.execCommand?.("copy")) {
+              selection.removeAllRanges();
+              status.textContent = "Copied";
+            }
+          } catch {}
+        });
+        return () => {
+          const text = `chmod -- '=${octal(object.mode)}' ./${object.name}`;
+          if (command.textContent !== text) {
+            command.textContent = text;
+            status.textContent = "";
+          }
+        };
+      }
+
+      const refreshCommands = [bindCommand("file", file), bindCommand("directory", dir)];
+
+      function addEditor(object, container) {
+        const fieldset = document.createElement("fieldset");
+        const directory = object.type === "d";
+        const id = `permission-mode-${directory ? "directory" : "file"}`;
+        const owner = users.find(user => user.name === object.owner);
+        const userGroupLabel = root.querySelector(`[data-user-group="${owner.name}"]`);
+        const specialHints = directory
+          ? ["has no effect on this directory", "new file’s owning group", "remove / rename"]
+          : ["on → program runs as Bob", "effective group", "no effect here"];
+        const specialTooltips = directory
+          ? [
+              "Setuid on this Linux directory changes no access checks. Setuid on an executable changes the user Linux uses to check the running program’s permissions (execve(2)).",
+              "New files get the group team. “files created there inherit their group ID from the directory” — inode(7).",
+              "Removing or renaming still requires directory write and search. With sticky on, unprivileged users are blocked “unless they own the file or the directory” — chmod(1)."
+            ]
+          : [
+              "When Casey runs tool with setuid, Linux uses Bob’s user ID for the program’s permission checks. The effective user ID “is changed to that of the owner of the program file” — execve(2).",
+              "When tool executes with setgid, its effective group becomes team. The group ID “is set to the group of the program file” — execve(2).",
+              "Sticky has no effect on this regular file. To restrict deleting or renaming it, set sticky on public/ (chmod(1))."
+            ];
+        fieldset.innerHTML = `
+          <legend>
+            <span class="viz-row">
+              <i data-lucide="${directory ? "folder" : "file"}" aria-hidden="true"></i>
+              <code>${directory ? object.name : "tool"}</code>
+              <span class="text-small text-muted">${object.owner}:team</span>
+            </span>
+          </legend>
+          <div class="mode-editor">
+            <div class="permission-line">
+              <code class="type-marker" aria-hidden="true">${object.type}</code>
+              ${classes.map(([label, shift]) => `
+                <div class="permission-class">
+                  <span class="text-small text-muted">${label}</span>
+                  <div class="permission-triplet">${bits.map(([, bit, name]) => `
+                    <button class="permission-bit cursor-interaction" type="button" data-mask="${bit << shift}"
+                            aria-label="${object.name} ${label} ${name}"></button>`).join("")}</div>
+                </div>`).join("")}
+            </div>
+            <div class="mode-line">
+              <label for="${id}">Octal</label>
+              <input class="form-control octal-field" id="${id}" type="text" inputmode="numeric"
+                     maxlength="4" aria-label="${object.name} octal mode"
+                     aria-describedby="${id}-error">
+              <span class="text-small text-muted"><span data-decimal></span> decimal</span>
+            </div>
+            <p class="text-small text-destructive" id="${id}-error" role="alert" hidden>Enter 1–4 octal digits (0–7).</p>
+            <div class="owner-group">
+              <label for="${id}-group">${owner.name}’s group</label>
+              <select class="form-select" id="${id}-group">
+                ${groups.map(group => `<option value="${group}"${group === owner.group ? " selected" : ""}>${group}</option>`).join("")}
+              </select>
+            </div>
+            <div class="viz-row special-bits">${special.map(([label, bit], index) => `<label class="form-check">
+              <input class="form-check-input" type="checkbox" value="${bit}" aria-label="${object.name} ${label}"
+                     data-tooltip="${specialTooltips[index]}">
+              <span class="form-check-label">${label} <small class="text-small text-muted">· ${specialHints[index]}</small></span>
+            </label>`).join("")}</div>
+          </div>`;
+        container.append(fieldset);
+
+        const input = fieldset.querySelector("input[type=text]");
+        const ownerGroup = fieldset.querySelector("select");
+        const error = fieldset.querySelector("[role=alert]");
+        const decimal = fieldset.querySelector("[data-decimal]");
+        const buttons = [...fieldset.querySelectorAll("[data-mask]")];
+        const checkboxes = [...fieldset.querySelectorAll("input[type=checkbox]")];
+
+        function sync() {
+          input.value = octal(object.mode);
+          input.removeAttribute("aria-invalid");
+          error.hidden = true;
+          decimal.textContent = object.mode;
+          const characters = symbolic(object).slice(1);
+          buttons.forEach((button, index) => {
+            button.textContent = characters[index];
+            button.setAttribute("aria-pressed", has(object.mode, Number(button.dataset.mask)));
+          });
+          checkboxes.forEach(checkbox => { checkbox.checked = has(object.mode, Number(checkbox.value)); });
+        }
+
+        function applyMode() {
+          const value = input.value.trim();
+          if (!/^[0-7]{1,4}$/.test(value)) {
+            input.setAttribute("aria-invalid", "true");
+            error.hidden = false;
+            return;
+          }
+          object.mode = Number.parseInt(value, 8);
+          sync();
+          drawResults();
+        }
+
+        input.addEventListener("change", applyMode);
+        input.addEventListener("keydown", event => {
+          if (event.key === "Enter") applyMode();
+        });
+        ownerGroup.addEventListener("change", () => {
+          owner.group = ownerGroup.value;
+          userGroupLabel.textContent = owner.group;
+          drawResults();
+        });
+        function toggleBit(mask) {
+          object.mode ^= Number(mask);
+          sync();
+          drawResults();
+        }
+
+        buttons.forEach(button => button.addEventListener("click", () => toggleBit(button.dataset.mask)));
+        checkboxes.forEach(checkbox => checkbox.addEventListener("change", () => toggleBit(checkbox.value)));
+        sync();
+        return sync;
+      }
+
+      const syncDir = addEditor(dir, editors);
+      const subtree = document.createElement("div");
+      subtree.className = "file-tree";
+      editors.append(subtree);
+      const syncFile = addEditor(file, subtree);
+
+      modePresets.forEach(preset => {
+        preset.addEventListener("click", () => {
+          const mode = Number.parseInt(preset.dataset.modePreset, 8);
+          dir.mode = mode;
+          file.mode = mode;
+          syncDir();
+          syncFile();
+          drawResults();
+        });
+      });
+      drawResults();
+    })();
+  </script>
+</section>
+
+</main>
+</body>
+</html>
