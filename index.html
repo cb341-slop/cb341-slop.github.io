@@ -12,17 +12,14 @@ layout: null
   <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
   <style>
     :root { color-scheme: light dark; }
-    * { box-sizing: border-box; }
-    body { max-width: 70ch; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.6 ui-monospace, monospace; background: Canvas; color: CanvasText; }
+    body { max-width: 70ch; margin: 2rem auto; padding: 0 1rem; background: Canvas; color: CanvasText; }
     h1 { font-size: 1.6rem; margin: 0; }
     h2 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
     p { margin: .4rem 0; }
     a { color: LinkText; text-underline-offset: .18em; }
     a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-    ul { list-style: none; padding: 0; margin: 2rem 0; }
-    li { padding: 1rem 0; border-top: 1px solid GrayText; }
-    .links { display: flex; flex-wrap: wrap; gap: 1rem; }
-    footer { border-top: 1px solid GrayText; padding-top: 1rem; }
+    li { margin: 1rem 0; }
+    .links > * + * { margin-left: 1rem; }
   </style>
 </head>
 <body>
