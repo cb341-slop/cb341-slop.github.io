@@ -1,0 +1,407 @@
+---
+layout: null
+artifact: true
+title: "Schrödinger, in six demos"
+description: "Explore amplitudes, quantum evolution, quantization, uncertainty, and tunneling."
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ψ · Schrödinger, in six demos</title>
+<meta name="description" content="The core of QM 2: complex amplitudes, operators, Schrödinger evolution, quantization, superposition, uncertainty and tunneling. Six offline interactive demos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='9' fill='%231d4ed8'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='serif' font-size='51' fill='white'%3E%CF%88%3C/text%3E%3C/svg%3E">
+<style>
+:root { color-scheme: light; --blue: #1d4ed8; --orange: #b45309; --gray: #64748b; }
+* { box-sizing: border-box; }
+body { max-width: 940px; margin: 32px auto; padding: 0 18px; font: 17px/1.55 system-ui, sans-serif; color: #17202a; background: #fff; }
+h1 { line-height: 1.2; } h2 { margin-top: 0; line-height: 1.3; }
+a { color: var(--blue); } nav { line-height: 2; }
+section { border-top: 1px solid #cbd5e1; margin-top: 36px; padding-top: 28px; scroll-margin-top: 20px; }
+p { margin: 12px 0; } .source, figcaption, small { color: #475569; font-size: 14px; }
+.eq { padding: 9px 0; overflow-x: auto; } math[display="block"] { margin: 8px 0; font-size: 1.18em; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 18px 0 10px; align-items: end; }
+.controls label { display: grid; gap: 4px; flex: 1 1 180px; max-width: 330px; }
+input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--blue); }
+button, select { font: inherit; padding: 5px 10px; } button { cursor: pointer; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+figure { margin: 16px 0; } svg.plot { width: 100%; height: auto; display: block; overflow: visible; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.readout { border-left: 3px solid var(--blue); padding-left: 12px; font-variant-numeric: tabular-nums; }
+.blue { color: var(--blue); } .orange { color: var(--orange); } .gray { color: var(--gray); }
+details { margin: 16px 0; } summary { cursor: pointer; } table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }
+output { font-variant-numeric: tabular-nums; } :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+@media (max-width: 650px) { body { margin: 20px auto; font-size: 16px; } .pair { grid-template-columns: 1fr; gap: 0; } h1 { font-size: 1.8em; } }
+@media print { button, input, select { display: none; } section { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header>
+<h1>Schrödinger, in six demos</h1>
+<p><strong>Describe a state with ψ. Extract probabilities. Evolve it with Ĥ.</strong><br>The core of lecture 6, for one nonrelativistic particle in one dimension, with spin omitted.</p>
+<nav aria-label="Concepts"><a href="#amplitude">1. Amplitudes</a> · <a href="#equation">2. The equation</a> · <a href="#box">3. Quantization</a> · <a href="#superposition">4. Evolution &amp; measurement</a> · <a href="#uncertainty">5. Uncertainty</a> · <a href="#tunneling">6. Tunneling</a></nav>
+<p class="source">Based on Modern Physics, lecture 6 (2026). Source slide references appear below. All six demos work offline in this single file. Symbols: i² = −1; ℏ = h/(2π); m = mass; V = potential energy.</p>
+</header>
+<noscript><p>The explanations and formulas work without JavaScript. Enable JavaScript for the interactive demonstrations.</p></noscript>
+
+<section id="amplitude">
+<h2>1. Add amplitudes first. Then square.</h2>
+<p>The wavefunction ψ is complex. Its squared magnitude is the <strong>probability density</strong> ρ, not a probability at a single point. Integrate over a region to get a probability.</p>
+<div class="eq">
+<math display="block" aria-label="Probability density equals psi star psi, equals a squared plus b squared"><mi>ψ</mi><mo>=</mo><mi>a</mi><mo>+</mo><mi>i</mi><mi>b</mi><mo>,</mo><mspace width="1em"/><mi>ρ</mi><mo>=</mo><msup><mrow><mo>|</mo><mi>ψ</mi><mo>|</mo></mrow><mn>2</mn></msup><mo>=</mo><msup><mi>ψ</mi><mo>*</mo></msup><mi>ψ</mi><mo>=</mo><msup><mi>a</mi><mn>2</mn></msup><mo>+</mo><msup><mi>b</mi><mn>2</mn></msup></math>
+<math display="block" aria-label="Probability between a and b is the integral of density; total probability is one"><mi>P</mi><mo>(</mo><mi>a</mi><mo>≤</mo><mi>x</mi><mo>≤</mo><mi>b</mi><mo>)</mo><mo>=</mo><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>ρ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi><mo>,</mo><mspace width="1em"/><msubsup><mo>∫</mo><mrow><mo>−</mo><mi>∞</mi></mrow><mi>∞</mi></msubsup><mi>ρ</mi><mi>d</mi><mi>x</mi><mo>=</mo><mn>1</mn></math>
+</div>
+<p>Here, two contributions reach the same point: A₁ = ½e<sup>iα</sup> and A₂ = ½e<sup>i(α+δ)</sup>. Rotate their <strong>relative phase δ</strong>. The sum can grow or cancel.</p>
+<div class="controls">
+<label>Relative phase δ: <output id="relativeValue"></output><input id="relative" type="range" min="0" max="360" step="1" value="90"></label>
+<label>Global phase α: <output id="globalValue"></output><input id="global" type="range" min="0" max="360" step="1" value="0"></label>
+</div>
+<div class="pair">
+<figure><svg id="phasorPlot" class="plot" role="img" aria-label="Complex plane showing two contributions and their vector sum"></svg><figcaption><span class="blue">A₁ (solid)</span>, <span class="orange">A₂ (dashed, drawn head to tail)</span>, <strong>sum (dark)</strong>. Axes show real and imaginary parts.</figcaption></figure>
+<div>
+<div class="eq"><math display="block" aria-label="Squared magnitude of the sum is one half times one plus cosine delta"><msup><mrow><mo>|</mo><msub><mi>A</mi><mn>1</mn></msub><mo>+</mo><msub><mi>A</mi><mn>2</mn></msub><mo>|</mo></mrow><mn>2</mn></msup><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>(</mo><mn>1</mn><mo>+</mo><mi>cos</mi><mi>δ</mi><mo>)</mo></math></div>
+<p id="phaseReadout" class="readout" aria-live="polite"></p>
+<p>Try δ = 180° for cancellation. Changing α rotates everything together and leaves the squared magnitude unchanged.</p>
+<p class="source">This is a local interference intensity in arbitrary units; it is not an entire normalized spatial wavefunction. Section 3 integrates a normalized density.</p>
+</div></div>
+<p><strong>Why ψ contains more than ρ:</strong> individual magnitudes do not record relative phase. Phase is needed to predict interference.</p>
+<p class="source">Slides 13–16, 21, 94–95; complex numbers: 109–115.</p>
+</section>
+
+<section id="equation">
+<h2>2. Ĥ tells the wavefunction how to change.</h2>
+<p>An <strong>operator</strong> acts on a function. The Hamiltonian Ĥ is the total-energy operator: kinetic energy plus potential energy. Schrödinger’s equation gives the time evolution of ψ from its initial state.</p>
+<div class="eq">
+<math display="block" aria-label="i hbar partial psi by partial t equals H hat psi"><mi>i</mi><mi>ℏ</mi><mfrac><mrow><mo>∂</mo><mi>ψ</mi></mrow><mrow><mo>∂</mo><mi>t</mi></mrow></mfrac><mo>=</mo><mover><mi>H</mi><mo>^</mo></mover><mi>ψ</mi></math>
+<math display="block" aria-label="Hamiltonian is minus hbar squared over two m times second spatial derivative, plus V"><mover><mi>H</mi><mo>^</mo></mover><mo>=</mo><mo>−</mo><mfrac><msup><mi>ℏ</mi><mn>2</mn></msup><mrow><mn>2</mn><mi>m</mi></mrow></mfrac><mfrac><msup><mo>∂</mo><mn>2</mn></msup><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mi>V</mi><mo>(</mo><mi>x</mi><mo>)</mo></math>
+<math display="block" aria-label="Expectation of A is the integral of psi star A hat psi"><mo>⟨</mo><mi>A</mi><mo>⟩</mo><mo>=</mo><mo>∫</mo><msup><mi>ψ</mi><mo>*</mo></msup><mover><mi>A</mi><mo>^</mo></mover><mi>ψ</mi><mi>d</mi><mi>x</mi></math>
+</div>
+<p>The expectation value is the average of many measurements on identically prepared states. In position space, x̂ multiplies by x and p̂ = −iℏ ∂/∂x differentiates.</p>
+<details><summary>See the equation act on a plane wave</summary>
+<p>For constant V₀, try ψ = A e<sup>i(kx−ωt)</sup>. Differentiation simply returns the same wave times a number:</p>
+<div class="eq"><math display="block"><mfrac><mrow><mo>∂</mo><mi>ψ</mi></mrow><mrow><mo>∂</mo><mi>x</mi></mrow></mfrac><mo>=</mo><mi>i</mi><mi>k</mi><mi>ψ</mi><mo>,</mo><mspace width="1em"/><mfrac><mrow><msup><mo>∂</mo><mn>2</mn></msup><mi>ψ</mi></mrow><mrow><mo>∂</mo><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mo>−</mo><msup><mi>k</mi><mn>2</mn></msup><mi>ψ</mi></math></div>
+<p>Thus p̂ψ = ℏkψ and Ĥψ = (ℏ²k²/2m + V₀)ψ. The time derivative gives iℏ ∂ψ/∂t = ℏωψ. Matching the two sides gives E = ℏω.</p>
+</details>
+<div class="eq"><math display="block" aria-label="Momentum is hbar k, energy is hbar omega equals hbar squared k squared over two m plus V zero"><mi>p</mi><mo>=</mo><mi>ℏ</mi><mi>k</mi><mo>,</mo><mspace width="1em"/><mi>E</mi><mo>=</mo><mi>ℏ</mi><mi>ω</mi><mo>=</mo><mfrac><mrow><msup><mi>ℏ</mi><mn>2</mn></msup><msup><mi>k</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi></mrow></mfrac><mo>+</mo><msub><mi>V</mi><mn>0</mn></msub></math></div>
+<p><strong>Try it:</strong> increase |k| to increase momentum magnitude and curvature. Double |k| to quadruple kinetic energy. Change its sign to reverse momentum.</p>
+<p class="source">Demo units: ℏ = 1; lengths, masses, times and energies use compatible scaled units. This plot shows a window of an ideal plane wave (A = 1), which is not normalizable over the whole real line.</p>
+<div class="controls">
+<label>Wavenumber k: <output id="kValue"></output><input id="k" type="range" min="-6" max="6" step="0.1" value="2"></label>
+<label>Mass m: <output id="waveMassValue"></output><input id="waveMass" type="range" min="0.5" max="4" step="0.1" value="1"></label>
+<label>Constant potential V₀: <output id="offsetValue"></output><input id="offset" type="range" min="0" max="5" step="0.1" value="0"></label>
+<label>Time t: <output id="waveTimeValue"></output><input id="waveTime" type="range" min="0" max="6.28" step="0.01" value="0"></label>
+</div>
+<figure><svg id="wavePlot" class="plot" role="img" aria-label="Real and imaginary parts of a plane wave, and its constant squared magnitude"></svg><figcaption><span class="blue">Re ψ (solid)</span> · <span class="orange">Im ψ (dashed)</span> · <span class="gray">|ψ|² = 1 (dotted)</span>.</figcaption></figure>
+<p id="waveReadout" class="readout" aria-live="polite"></p>
+<p class="source">Slides 22–24, 30–33, 59–63. V₀ extends the free-particle example to a constant potential.</p>
+</section>
+
+<section id="box">
+<h2>3. Boundaries select the allowed energies.</h2>
+<p>Put the particle in an <strong>infinite well</strong>: V = 0 for 0 &lt; x &lt; L, and V = ∞ outside. The wavefunction must vanish at both walls. Only standing waves that fit are allowed.</p>
+<div class="eq">
+<math display="block" aria-label="Stationary Schrödinger equation: H hat phi n equals E n phi n"><mover><mi>H</mi><mo>^</mo></mover><msub><mi>φ</mi><mi>n</mi></msub><mo>=</mo><msub><mi>E</mi><mi>n</mi></msub><msub><mi>φ</mi><mi>n</mi></msub><mo>,</mo><mspace width="1em"/><msub><mi>φ</mi><mi>n</mi></msub><mo>(</mo><mn>0</mn><mo>)</mo><mo>=</mo><msub><mi>φ</mi><mi>n</mi></msub><mo>(</mo><mi>L</mi><mo>)</mo><mo>=</mo><mn>0</mn></math>
+<math display="block" aria-label="Phi n equals square root of two over L times sine n pi x over L"><msub><mi>φ</mi><mi>n</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><msqrt><mfrac><mn>2</mn><mi>L</mi></mfrac></msqrt><mi>sin</mi><mo>(</mo><mfrac><mrow><mi>n</mi><mi>π</mi><mi>x</mi></mrow><mi>L</mi></mfrac><mo>)</mo></math>
+<math display="block" aria-label="Energy n equals n squared pi squared hbar squared over two m L squared, for n one two three and so on"><msub><mi>E</mi><mi>n</mi></msub><mo>=</mo><mfrac><mrow><msup><mi>n</mi><mn>2</mn></msup><msup><mi>π</mi><mn>2</mn></msup><msup><mi>ℏ</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi><msup><mi>L</mi><mn>2</mn></msup></mrow></mfrac><mo>,</mo><mspace width="1em"/><mi>n</mi><mo>=</mo><mn>1</mn><mo>,</mo><mn>2</mn><mo>,</mo><mn>3</mn><mo>,</mo><mo>…</mo></math>
+</div>
+<p>An <strong>eigenfunction</strong> keeps its shape when Ĥ acts on it: it is multiplied by its energy Eₙ. The n = 0 sine is zero everywhere and cannot be normalized. Therefore the lowest energy is E₁ &gt; 0.</p>
+<div class="controls">
+<label>State n: <output id="nValue"></output><input id="n" type="range" min="1" max="6" step="1" value="1"></label>
+<label>Box length L: <output id="lengthValue"></output><input id="length" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+<label>Mass m / mₑ: <output id="boxMassValue"></output><input id="boxMass" type="range" min="0.5" max="4" step="0.1" value="1"></label>
+<label>Shaded region: 0 ≤ x ≤ <output id="regionValue"></output><input id="region" type="range" min="0" max="1" step="0.01" value="0.25"></label>
+</div>
+<div class="pair">
+<figure><svg id="boxWavePlot" class="plot" role="img" aria-label="Normalized stationary wavefunction inside the infinite well"></svg><figcaption><span class="blue">φₙ(x)</span>. Negative amplitude is allowed.</figcaption></figure>
+<figure><svg id="boxDensityPlot" class="plot" role="img" aria-label="Probability density inside the well, with a shaded integration region"></svg><figcaption><span class="orange">ρ(x) = |φₙ(x)|²</span>. The shaded area is a probability.</figcaption></figure>
+</div>
+<p id="boxReadout" class="readout" aria-live="polite"></p>
+<p><strong>Try it:</strong> double L → energy falls to ¼. Double m → energy halves. Increase n → n half-wavelengths fit and n − 1 internal nodes appear. At a node the density is zero.</p>
+<details><summary>See the probability integral and energy ladder</summary>
+<div class="eq"><math display="block"><mi>P</mi><mo>(</mo><mn>0</mn><mo>≤</mo><mi>x</mi><mo>≤</mo><mi>a</mi><mo>)</mo><mo>=</mo><mfrac><mi>a</mi><mi>L</mi></mfrac><mo>−</mo><mfrac><mrow><mi>sin</mi><mo>(</mo><mn>2</mn><mi>n</mi><mi>π</mi><mi>a</mi><mo>/</mo><mi>L</mi><mo>)</mo></mrow><mrow><mn>2</mn><mi>n</mi><mi>π</mi></mrow></mfrac></math></div>
+<table><thead><tr><th>n</th><th>Eₙ / E₁</th><th>Eₙ (eV)</th></tr></thead><tbody id="energyTable"></tbody></table>
+<p>The ground state has nonzero momentum spread and kinetic energy, even though its average momentum is zero.</p>
+</details>
+<p class="source">Slides 50, 70–75. We consistently count n = 1, 2, …; slides 71–73 mix r and r + 1. Here mₑ is the electron mass, and L is in nm.</p>
+</section>
+
+<section id="superposition">
+<h2>4. Each energy component rotates at its own rate.</h2>
+<p>For a <strong>time-independent Hamiltonian</strong>, solve Ĥφₙ = Eₙφₙ once. Expand the initial state in those eigenfunctions, then attach a rotating phase to each component.</p>
+<div class="eq">
+<math display="block" aria-label="Psi x t equals sum over n of c n phi n x times e to minus i E n t over hbar"><mi>ψ</mi><mo>(</mo><mi>x</mi><mo>,</mo><mi>t</mi><mo>)</mo><mo>=</mo><munder><mo>∑</mo><mi>n</mi></munder><msub><mi>c</mi><mi>n</mi></msub><msub><mi>φ</mi><mi>n</mi></msub><mo>(</mo><mi>x</mi><mo>)</mo><msup><mi>e</mi><mrow><mo>−</mo><mi>i</mi><msub><mi>E</mi><mi>n</mi></msub><mi>t</mi><mo>/</mo><mi>ℏ</mi></mrow></msup></math>
+<math display="block" aria-label="c n is the projection integral of phi n star psi at time zero; sum squared magnitudes equals one"><msub><mi>c</mi><mi>n</mi></msub><mo>=</mo><mo>∫</mo><msubsup><mi>φ</mi><mi>n</mi><mo>*</mo></msubsup><mo>(</mo><mi>x</mi><mo>)</mo><mi>ψ</mi><mo>(</mo><mi>x</mi><mo>,</mo><mn>0</mn><mo>)</mo><mi>d</mi><mi>x</mi><mo>,</mo><mspace width="1em"/><munder><mo>∑</mo><mi>n</mi></munder><msup><mrow><mo>|</mo><msub><mi>c</mi><mi>n</mi></msub><mo>|</mo></mrow><mn>2</mn></msup><mo>=</mo><mn>1</mn></math>
+</div>
+<p>This works because Schrödinger’s equation is <strong>linear</strong>: scaled solutions can be added. The result must still be normalized.</p>
+<p>A single eigenstate has a changing phase but a stationary density. A superposition of different energies can have a changing density because its <strong>relative phases</strong> change.</p>
+<p>This demo uses the same box with L = 1 and m = 1, in scaled units. Prepare ψ(0) = √(1−w) φ₁ + √w e<sup>iδ</sup>φ₂. Then E₂ = 4E₁ and T = 2πℏ/(E₂−E₁).</p>
+<div class="controls">
+<label>Weight w = |c₂|²: <output id="weightValue"></output><input id="weight" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+<label>Initial relative phase δ: <output id="initialPhaseValue"></output><input id="initialPhase" type="range" min="0" max="360" step="1" value="0"></label>
+<label>Time t / T: <output id="timeValue"></output><input id="time" type="range" min="0" max="1" step="0.001" value="0"></label>
+</div>
+<div class="actions"><button id="play" type="button" aria-pressed="false">Play one cycle</button><button id="prepare" type="button">Prepare again at t = 0</button></div>
+<figure><svg id="superPlot" class="plot" role="img" aria-label="Superposition probability density compared with a mixture without interference"></svg><figcaption><span class="blue">|ψ|² (solid)</span> · <span class="gray">mixture without interference (dashed)</span>. The mixture is (1−w)|φ₁|² + w|φ₂|².</figcaption></figure>
+<p id="superReadout" class="readout" aria-live="polite"></p>
+<details><summary>Show the interference term explicitly</summary>
+<p>For these real box eigenfunctions:</p>
+<div class="eq"><math display="block"><msup><mrow><mo>|</mo><mi>ψ</mi><mo>|</mo></mrow><mn>2</mn></msup><mo>=</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>w</mi><mo>)</mo><msubsup><mi>φ</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mi>w</mi><msubsup><mi>φ</mi><mn>2</mn><mn>2</mn></msubsup></math>
+<math display="block"><mspace width="1em"/><mo>+</mo><mn>2</mn><msqrt><mrow><mi>w</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>w</mi><mo>)</mo></mrow></msqrt><msub><mi>φ</mi><mn>1</mn></msub><msub><mi>φ</mi><mn>2</mn></msub><mi>cos</mi><mo>(</mo><mi>δ</mi><mo>−</mo><mn>2</mn><mi>π</mi><mi>t</mi><mo>/</mo><mi>T</mi><mo>)</mo></math></div>
+<p>At t/T = ¼ and δ = 0 the cross term vanishes. At t/T = ½ it changes sign. Its integral over the whole box is always zero because φ₁ and φ₂ are orthogonal.</p>
+</details>
+<p><strong>Now measure energy.</strong> An ideal measurement gives an eigenvalue Eₙ with probability |cₙ|² and leaves the state in its eigenfunction (here the levels are nondegenerate). The mean energy need not itself be a possible outcome.</p>
+<div class="eq"><math display="block" aria-label="Probability of energy n equals squared magnitude c n; mean energy is sum of squared magnitudes c n times E n"><mi>P</mi><mo>(</mo><msub><mi>E</mi><mi>n</mi></msub><mo>)</mo><mo>=</mo><msup><mrow><mo>|</mo><msub><mi>c</mi><mi>n</mi></msub><mo>|</mo></mrow><mn>2</mn></msup><mo>,</mo><mspace width="1em"/><mo>⟨</mo><mi>E</mi><mo>⟩</mo><mo>=</mo><munder><mo>∑</mo><mi>n</mi></munder><msup><mrow><mo>|</mo><msub><mi>c</mi><mi>n</mi></msub><mo>|</mo></mrow><mn>2</mn></msup><msub><mi>E</mi><mi>n</mi></msub></math></div>
+<div class="actions"><button id="measure" type="button">Measure this state’s energy</button><button id="ensemble" type="button">Measure 200 fresh copies</button></div>
+<p id="measurement" class="readout" aria-live="polite">No measurement yet. Move time: energy probabilities stay fixed while the density moves.</p>
+<p id="ensembleResult" aria-live="polite"></p>
+<p><strong>Try it:</strong> measure the same state twice. The second energy result is certain. Prepare again to restore the superposition. “200 fresh copies” samples independent preparations with the selected w; it does not repeatedly measure a collapsed state.</p>
+<details><summary>The linear algebra behind this: basis, Hermitian operators, measurement order</summary>
+<p>Linearity means Ĥ(αf + βg) = αĤf + βĤg. A function is a vector; the cₙ are its coordinates in a basis. The inner product is ⟨f,g⟩ = ∫f* g dx. Orthonormal means ∫φₙ*φₘ dx = δₙₘ: 1 when n = m and 0 otherwise. In this basis, H is diagonal with entries Eₙ.</p>
+<p>Observables use self-adjoint operators. For a finite matrix, A† = A (conjugate transpose), giving real eigenvalues and an orthonormal eigenbasis. Our bound systems have a discrete energy basis; the free particle instead involves a continuous spectrum.</p>
+<p>Other observables use their own eigenbasis: if ψ = Σ dᵣuᵣ, then P(aᵣ) = |dᵣ|². For compatible observables, a common eigenbasis can be chosen. The commutator tests compatibility in these simple finite examples: [A,B] = AB − BA.</p>
+<p>For example, in our {φ₁,φ₂} subspace take H/E₁ = diag(1,4) and B = <math><mo>(</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mn>1</mn></mtd></mtr><mtr><mtd><mn>1</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></math>. Then [H/E₁,B] = <math><mo>(</mo><mtable><mtr><mtd><mn>0</mn></mtd><mtd><mo>−</mo><mn>3</mn></mtd></mtr><mtr><mtd><mn>3</mn></mtd><mtd><mn>0</mn></mtd></mtr></mtable><mo>)</mo></math> ≠ 0. B’s eigenstates are (φ₁ ± φ₂)/√2. Starting in φ₁, measuring energy twice returns E₁ both times. Inserting a B measurement between them makes the final energy E₁ or E₂ with equal probabilities.</p>
+</details>
+<p class="source">Slides 33, 42–56, 74, 86–92. The two-level matrix example makes the lecture’s commutator idea concrete.</p>
+</section>
+
+<section id="uncertainty">
+<h2>5. A localized wave needs a spread of momenta.</h2>
+<p>A single plane wave has one momentum and no localized position. A packet adds many wavenumbers. Squeezing the position distribution broadens its momentum distribution.</p>
+<div class="eq"><math display="block" aria-label="Position momentum uncertainty: delta x delta p greater than or equal to hbar over two"><mi>Δ</mi><mi>x</mi><mi>Δ</mi><mi>p</mi><mo>≥</mo><mfrac><mi>ℏ</mi><mn>2</mn></mfrac></math></div>
+<p>Here the packet is a normalized Gaussian at one instant, centered at x = 0:</p>
+<div class="eq"><math display="block" aria-label="Gaussian psi equals normalization factor times e to minus x squared over four sigma squared times e to i k zero x"><mi>ψ</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mn>1</mn><msup><mrow><mo>(</mo><mn>2</mn><mi>π</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>)</mo></mrow><mrow><mn>1</mn><mo>/</mo><mn>4</mn></mrow></msup></mfrac><msup><mi>e</mi><mrow><mo>−</mo><msup><mi>x</mi><mn>2</mn></msup><mo>/</mo><mo>(</mo><mn>4</mn><msup><mi>σ</mi><mn>2</mn></msup><mo>)</mo></mrow></msup><msup><mi>e</mi><mrow><mi>i</mi><msub><mi>k</mi><mn>0</mn></msub><mi>x</mi></mrow></msup></math>
+<math display="block"><mi>Δ</mi><mi>x</mi><mo>=</mo><mi>σ</mi><mo>,</mo><mspace width="1em"/><mi>Δ</mi><mi>p</mi><mo>=</mo><mfrac><mi>ℏ</mi><mrow><mn>2</mn><mi>σ</mi></mrow></mfrac><mo>,</mo><mspace width="1em"/><mo>⟨</mo><mi>p</mi><mo>⟩</mo><mo>=</mo><mi>ℏ</mi><msub><mi>k</mi><mn>0</mn></msub></math></div>
+<div class="controls">
+<label>Position spread σ: <output id="sigmaValue"></output><input id="sigma" type="range" min="0.2" max="1.2" step="0.01" value="0.6"></label>
+<label>Central wavenumber k₀: <output id="centerKValue"></output><input id="centerK" type="range" min="-3" max="3" step="0.1" value="0"></label>
+</div>
+<div class="pair">
+<figure><svg id="positionPlot" class="plot" role="img" aria-label="Gaussian probability density for position"></svg><figcaption>Position density. Shading: one standard deviation from the mean.</figcaption></figure>
+<figure><svg id="momentumPlot" class="plot" role="img" aria-label="Gaussian momentum distribution expressed as wavenumber k equals p over hbar"></svg><figcaption>Momentum distribution shown in k = p/ℏ. Δp = ℏΔk. Both plots use fixed axes.</figcaption></figure>
+</div>
+<p id="uncertaintyReadout" class="readout" aria-live="polite"></p>
+<p><strong>Try it:</strong> halve σ → double Δp. Changing k₀ changes the mean momentum without changing either spread. This Gaussian reaches the lower bound; other states can have a larger product. Δ denotes standard deviation, not instrument error.</p>
+<p class="source">Slides 64–68. The Gaussian is an explicit example of the lecture’s wave-packet/Fourier relation.</p>
+</section>
+
+<section id="tunneling">
+<h2>6. A finite barrier lets the two sides communicate.</h2>
+<p>Split a box into two wells with a finite central barrier. A low-energy eigenfunction <strong>decays inside the barrier</strong> instead of abruptly stopping. The two lowest states are symmetric φ₊ and antisymmetric φ₋, with slightly different energies.</p>
+<div class="eq"><math display="block" aria-label="Decay constant kappa equals square root of two m times V zero minus E divided by hbar"><mi>κ</mi><mo>=</mo><mfrac><msqrt><mrow><mn>2</mn><mi>m</mi><mo>(</mo><msub><mi>V</mi><mn>0</mn></msub><mo>−</mo><mi>E</mi><mo>)</mo></mrow></msqrt><mi>ℏ</mi></mfrac><mo>,</mo><mspace width="1em"/><mi>E</mi><mo>&lt;</mo><msub><mi>V</mi><mn>0</mn></msub></math>
+<math display="block" aria-label="State equals phi plus times its time phase plus phi minus times its time phase, divided by square root of two"><mi>ψ</mi><mo>=</mo><mfrac><mrow><msub><mi>φ</mi><mo>+</mo></msub><msup><mi>e</mi><mrow><mo>−</mo><mi>i</mi><msub><mi>E</mi><mo>+</mo></msub><mi>t</mi><mo>/</mo><mi>ℏ</mi></mrow></msup><mo>+</mo><msub><mi>φ</mi><mo>−</mo></msub><msup><mi>e</mi><mrow><mo>−</mo><mi>i</mi><msub><mi>E</mi><mo>−</mo></msub><mi>t</mi><mo>/</mo><mi>ℏ</mi></mrow></msup></mrow><msqrt><mn>2</mn></msqrt></mfrac></math>
+<math display="block"><mi>T</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi><mi>ℏ</mi></mrow><mrow><msub><mi>E</mi><mo>−</mo></msub><mo>−</mo><msub><mi>E</mi><mo>+</mo></msub></mrow></mfrac></math></div>
+<p>Start with constructive interference on the left and destructive interference on the right. Different phase rates reverse that pattern. Probability moves across even though <strong>both component energies stay below the barrier</strong>.</p>
+<p class="source">Demo coordinates: ξ = x/L, energy unit E₀ = ℏ²/(2mL²), time unit ℏ/E₀. Outer walls are infinite. Both stationary states are calculated for the selected rectangular barrier, not drawn schematically.</p>
+<div class="controls">
+<label>Barrier height V₀ / E₀: <output id="barrierValue"></output><input id="barrier" type="range" min="100" max="400" step="10" value="150"></label>
+<label>Barrier width b / L: <output id="barrierWidthValue"></output><input id="barrierWidth" type="range" min="0.1" max="0.3" step="0.01" value="0.2"></label>
+<label>Time t / T: <output id="tunnelTimeValue"></output><input id="tunnelTime" type="range" min="0" max="1" step="0.001" value="0"></label>
+</div>
+<figure><svg id="tunnelPlot" class="plot" role="img" aria-label="Density in a double well with the central barrier shaded"></svg><figcaption><span class="blue">|ψ|²</span> · shaded strip: barrier location (height is not to scale on the density axis).</figcaption></figure>
+<p id="tunnelReadout" class="readout" aria-live="polite"></p>
+<p><strong>Try it:</strong> t/T = 0 → mostly left; ½ → mostly right; 1 → back left. Raise or widen the barrier: the energy splitting shrinks and T grows. The slider always covers one full cycle, so compare the displayed T to see the slowing.</p>
+<p>The energy is conserved; the particle does not need to “borrow” energy to cross. A single stationary eigenstate does not shuttle between wells. The motion here comes from the interference of two eigenstates.</p>
+<details><summary>What is being solved?</summary>
+<p>Inside each well, φ ∝ sin(kξ). Inside the barrier it is proportional to cosh[κ(ξ−½)] for the symmetric state and sinh[κ(½−ξ)] for the antisymmetric state. Continuity of φ and its derivative at the edges gives, in the scaled units above:</p>
+<div class="eq"><math display="block"><mi>k</mi><mi>cot</mi><mo>(</mo><mi>k</mi><mi>a</mi><mo>)</mo><mo>=</mo><mo>−</mo><mi>κ</mi><mi>tanh</mi><mo>(</mo><mi>κ</mi><mi>b</mi><mo>/</mo><mn>2</mn><mo>)</mo></math>
+<math display="block"><mi>k</mi><mi>cot</mi><mo>(</mo><mi>k</mi><mi>a</mi><mo>)</mo><mo>=</mo><mo>−</mo><mi>κ</mi><mi>coth</mi><mo>(</mo><mi>κ</mi><mi>b</mi><mo>/</mo><mn>2</mn><mo>)</mo></math></div>
+<p>Here a = (1−b)/2, k = √ε, κ = √(U−ε), U = V₀/E₀ and ε = E/E₀. Each root is found numerically and each eigenfunction is normalized. The two-state superposition then evolves exactly within this model. Initial localization is strong, but not perfect.</p>
+</details>
+<p class="source">Slides 80–84: the lecture’s double-well example, using two below-barrier eigenstates.</p>
+</section>
+
+<section id="recipe">
+<h2>The calculation to remember</h2>
+<ol>
+<li><strong>Choose V and the boundary conditions.</strong> They determine Ĥ.</li>
+<li><strong>Find Ĥφₙ = Eₙφₙ.</strong> These are the energy states and allowed energies.</li>
+<li><strong>Project the initial ψ onto the basis.</strong> cₙ = ∫φₙ*ψ(x,0) dx; normalize so Σ|cₙ|² = 1.</li>
+<li><strong>Evolve the phases.</strong> ψ(x,t) = Σcₙφₙ(x)e<sup>−iEₙt/ℏ</sup> for time-independent Ĥ.</li>
+<li><strong>Predict a measurement.</strong> Integrate |ψ|² for position; use |cₙ|² for energy; use ∫ψ*Âψ dx for a mean.</li>
+</ol>
+<p>Between measurements, Schrödinger evolution is deterministic. In the lecture’s ideal projective measurement model, individual outcomes are random, with probabilities fixed by the state.</p>
+<p class="source">Source: QM 2: Die Schrödingergleichung, R. M. Füchslin and M. Weyland, HS 2026.</p>
+</section>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const val = id => Number($(id).value);
+const PI = Math.PI, TAU = 2 * PI;
+const C = { blue: '#1d4ed8', orange: '#b45309', gray: '#64748b', ink: '#17202a', grid: '#cbd5e1' };
+const fmt = (x, digits=3) => Math.abs(x) < 0.5 * 10 ** -digits ? (0).toFixed(digits) : x.toFixed(digits);
+const put = (id, text) => { $(id).textContent = text; };
+const svgNS = 'http://www.w3.org/2000/svg';
+function node(tag, attrs={}, text='') {
+ const e = document.createElementNS(svgNS, tag);
+ for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v);
+ if (text) e.textContent=text;
+ return e;
+}
+function chart(id, {x=[0,1], y=[0,1], xLabel='', yLabel='', height=260, xTicks=4, yTicks=4}={}) {
+ const svg=$(id), width=Math.max(280, Math.round(svg.getBoundingClientRect().width || 440));
+ const margin={left:57,right:18,top:32,bottom:48};
+ const w=width-margin.left-margin.right, h=height-margin.top-margin.bottom;
+ svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+ svg.replaceChildren();
+ const X=v=>margin.left+(v-x[0])/(x[1]-x[0])*w;
+ const Y=v=>margin.top+h-(v-y[0])/(y[1]-y[0])*h;
+ const append=(tag,attrs,text)=>{const e=node(tag,attrs,text);svg.append(e);return e;};
+ const label=(tx,ty,text,anchor='middle',attrs={})=>append('text',{x:tx,y:ty,'text-anchor':anchor,'font-size':12,fill:C.ink,...attrs},text);
+ function tick(v) { return Math.abs(v)<1e-8?'0':Math.abs(v)>=10?fmt(v,0):Number(v.toFixed(2)).toString(); }
+ for(let i=0;i<=yTicks;i++) {
+  const v=y[0]+(y[1]-y[0])*i/yTicks;
+  append('line',{x1:X(x[0]),x2:X(x[1]),y1:Y(v),y2:Y(v),stroke:C.grid,'stroke-width':0.6});
+  label(margin.left-7,Y(v)+4,tick(v),'end');
+ }
+ for(let i=0;i<=xTicks;i++) {
+  const v=x[0]+(x[1]-x[0])*i/xTicks;
+  append('line',{x1:X(v),x2:X(v),y1:Y(y[0]),y2:Y(y[0])+5,stroke:C.gray});
+  label(X(v),Y(y[0])+20,tick(v));
+ }
+ append('rect',{x:margin.left,y:margin.top,width:w,height:h,fill:'none',stroke:C.grid});
+ label(margin.left,17,yLabel,'start'); label(margin.left+w/2,height-6,xLabel);
+ const clipId=id+'-clip';
+ const defs=node('defs'); const clip=node('clipPath',{id:clipId});clip.append(node('rect',{x:margin.left,y:margin.top,width:w,height:h}));defs.append(clip);svg.append(defs);
+ const layer=append('g',{'clip-path':`url(#${clipId})`});
+ const pathOf=fn=>Array.from({length:601},(_,i)=>{const v=x[0]+(x[1]-x[0])*i/600;return `${i?'L':'M'}${X(v).toFixed(2)},${Y(fn(v)).toFixed(2)}`;}).join(' ');
+ return {svg,X,Y,label,append,x,y,
+  line(fn,color=C.blue,dash='') {layer.append(node('path',{d:pathOf(fn),fill:'none',stroke:color,'stroke-width':2.2,'stroke-dasharray':dash,'stroke-linejoin':'round'}));},
+  area(fn,from,to,color=C.blue) {
+   const points=Array.from({length:301},(_,i)=>{const xx=from+(to-from)*i/300;return `L${X(xx)},${Y(fn(xx))}`;}).join(' ');
+   layer.append(node('path',{d:`M${X(from)},${Y(0)} ${points} L${X(to)},${Y(0)} Z`,fill:color,'fill-opacity':0.13}));
+  },
+  shade(a,b) {layer.append(node('rect',{x:X(a),y:margin.top,width:X(b)-X(a),height:h,fill:C.gray,'fill-opacity':0.15}));},
+  wall(at) {layer.append(node('line',{x1:X(at),x2:X(at),y1:Y(y[0]),y2:Y(y[1]),stroke:C.ink,'stroke-width':3}));},
+  segment(x1,y1,x2,y2,color,dash='') {
+   layer.append(node('line',{x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),stroke:color,'stroke-width':2.6,'stroke-dasharray':dash}));
+   layer.append(node('circle',{cx:X(x2),cy:Y(y2),r:3,fill:color}));
+  }
+ };
+}
+function on(ids, fn) {ids.forEach(id=>$(id).addEventListener('input',fn));}
+function phaseDemo() {
+ const d=val('relative')*PI/180, a=val('global')*PI/180;
+ put('relativeValue',val('relative')+'°');put('globalValue',val('global')+'°');
+ const p=[.5*Math.cos(a),.5*Math.sin(a)], q=[.5*Math.cos(a+d),.5*Math.sin(a+d)];
+ const sum=[p[0]+q[0],p[1]+q[1]];
+ const c=chart('phasorPlot',{x:[-1.15,1.15],y:[-1.15,1.15],xLabel:'Real part',yLabel:'Imaginary part',height:Math.max(280, Math.round($('phasorPlot').getBoundingClientRect().width || 440)) + 5,xTicks:2,yTicks:2});
+ c.append('circle',{cx:c.X(0),cy:c.Y(0),r:c.X(1)-c.X(0),fill:'none',stroke:C.grid,'stroke-dasharray':'3 4'});
+ c.append('line',{x1:c.X(0),x2:c.X(0),y1:c.Y(-1.15),y2:c.Y(1.15),stroke:C.grid,'stroke-width':0.6});
+ c.segment(0,0,p[0],p[1],C.blue);c.segment(p[0],p[1],sum[0],sum[1],C.orange,'6 4');c.segment(0,0,sum[0],sum[1],C.ink);
+ put('phaseReadout',`Sum = ${fmt(sum[0])} ${sum[1]<-0.0005?'−':'+'} ${fmt(Math.abs(sum[1]))}i. Squared magnitude = ${fmt(sum[0]**2+sum[1]**2)}. Adding the individual intensities alone would always give 0.500.`);
+}
+on(['relative','global'],phaseDemo);
+function waveDemo() {
+ const k=val('k'),m=val('waveMass'),V=val('offset'),t=val('waveTime'),p=k,K=k*k/(2*m),E=K+V;
+ for(const [id,v] of [['k',k],['waveMass',m],['offset',V],['waveTime',t]])put(id+'Value',fmt(v,2));
+ const c=chart('wavePlot',{x:[0,TAU],y:[-1.3,1.3],xLabel:'x (scaled length)',yLabel:'Amplitude / density (scaled)',height:270});
+ c.line(()=>1,C.gray,'2 5');c.line(x=>Math.cos(k*x-E*t));c.line(x=>Math.sin(k*x-E*t),C.orange,'6 4');
+ put('waveReadout',`p = ${fmt(p)}; kinetic energy = ${fmt(K)}; E = ω = ${fmt(E)}. Wavelength λ = ${k===0?'∞ (constant in space)':fmt(TAU/Math.abs(k))}. Potential shifts the phase rate without changing p.`);
+}
+on(['k','waveMass','offset','waveTime'],waveDemo);
+// pi^2 hbar^2 / (2 electron-mass nm^2), expressed in eV.
+const boxEnergyEV = 0.3760301626;
+function boxDemo() {
+ const n=val('n'),L=val('length'),m=val('boxMass'),r=val('region');
+ put('nValue',String(n));put('lengthValue',fmt(L,2)+' nm');put('boxMassValue',fmt(m,2));put('regionValue',`${fmt(r*L,3)} nm (${fmt(r,2)}L)`);
+ const wave=x=>Math.sqrt(2/L)*Math.sin(n*PI*x/L), density=x=>wave(x)**2;
+ const c=chart('boxWavePlot',{x:[0,L],y:[-2.1,2.1],xLabel:'x (nm)',yLabel:'φₙ (1/√nm)'});
+ c.line(wave);c.wall(0);c.wall(L);
+ const d=chart('boxDensityPlot',{x:[0,L],y:[0,4.2],xLabel:'x (nm)',yLabel:'ρ (nm⁻¹)'});
+ d.area(density,0,r*L,C.orange);d.line(density,C.orange);d.wall(0);d.wall(L);
+ const E1=boxEnergyEV/(m*L*L),prob=r-Math.sin(2*n*PI*r)/(2*n*PI);
+ put('boxReadout',`E${n} = ${fmt(n*n*E1,4)} eV = ${n*n} E₁. Internal nodes: ${n-1}. P(shaded region) = ${fmt(100*prob,2)}%. Total probability in the box = 100%.`);
+ $('energyTable').replaceChildren();for(let j=1;j<=6;j++) {const row=document.createElement('tr');for(const txt of [j,j*j,fmt(j*j*E1,4)]) {const td=document.createElement('td');td.textContent=txt;row.append(td);} $('energyTable').append(row);}
+}
+on(['n','length','boxMass','region'],boxDemo);
+let collapsed=null, playing=false, animation=null, lastFrame=null;
+function superValues() {
+ const w=collapsed===null?val('weight'):(collapsed===2?1:0), t=val('time'),delta=val('initialPhase')*PI/180;
+ const phi1=x=>Math.sqrt(2)*Math.sin(PI*x),phi2=x=>Math.sqrt(2)*Math.sin(2*PI*x);
+ const theta=delta-TAU*t;
+ return {w,t,delta,phi1,phi2,theta,
+  mix:x=>(1-w)*phi1(x)**2+w*phi2(x)**2,
+  density:x=>(1-w)*phi1(x)**2+w*phi2(x)**2+2*Math.sqrt(w*(1-w))*phi1(x)*phi2(x)*Math.cos(theta)};
+}
+function superDemo(announce=true) {
+ const s=superValues(), {w,t,delta}=s;
+ put('weightValue',fmt(val('weight'),2));put('initialPhaseValue',val('initialPhase')+'°');put('timeValue',fmt(t,3));
+ const c=chart('superPlot',{x:[0,1],y:[0,4.2],xLabel:'x / L',yLabel:'L |ψ|²',height:280});
+ c.line(s.mix,C.gray,'6 4');c.line(s.density);c.wall(0);c.wall(1);
+ const left=.5+2*Math.sqrt(w*(1-w))*4/(3*PI)*Math.cos(s.theta);
+ const text=`Current state: ${collapsed===null?'prepared superposition':'energy eigenstate φ'+collapsed}. P(E₁) = ${fmt(100*(1-w),1)}%; P(E₂) = ${fmt(100*w,1)}%; ⟨E⟩ = ${fmt(1+3*w,3)} E₁. P(left half) = ${fmt(100*left,1)}%.`;
+ if(announce)put('superReadout',text); else {$('superReadout').setAttribute('aria-live','off');put('superReadout',text);}
+ if(announce)$('superReadout').setAttribute('aria-live','polite');
+}
+function stopPlay() {playing=false;cancelAnimationFrame(animation);lastFrame=null;$('play').textContent='Play one cycle';$('play').setAttribute('aria-pressed','false');$('superReadout').setAttribute('aria-live','polite');}
+function prepare() {stopPlay();collapsed=null;$('time').value=0;put('measurement','Prepared again. Measure energy to select one eigenstate.');put('ensembleResult','');superDemo();}
+on(['weight','initialPhase'],prepare);
+$('prepare').addEventListener('click',prepare);
+$('time').addEventListener('input',()=>{stopPlay();superDemo();});
+$('play').addEventListener('click',()=>{
+ if(playing){stopPlay();superDemo();return;} if(val('time')>=1)$('time').value=0;
+ playing=true;$('play').textContent='Pause';$('play').setAttribute('aria-pressed','true');
+ const frame=now=>{if(!playing)return;if(lastFrame!==null)$('time').value=Math.min(1,val('time')+(now-lastFrame)/8000);lastFrame=now;superDemo(false);if(val('time')>=1){stopPlay();superDemo();}else animation=requestAnimationFrame(frame);};
+ animation=requestAnimationFrame(frame);
+});
+$('measure').addEventListener('click',()=>{
+ stopPlay();const already=collapsed!==null;const w=superValues().w;collapsed=Math.random()<w?2:1;
+ superDemo();put('measurement',`Measured E${collapsed} = ${collapsed===1?1:4} E₁. State is now φ${collapsed}; its density is stationary. ${already?'Repeated energy measurement gives the same result.':'Energy was selected randomly using the probabilities before measurement.'}`);
+});
+$('ensemble').addEventListener('click',()=>{
+ let two=0;const w=val('weight');for(let i=0;i<200;i++)if(Math.random()<w)two++;
+ put('ensembleResult',`200 independent copies of the selected preparation: E₁ → ${200-two}, E₂ → ${two}. Expected counts: ${fmt(200*(1-w),0)} and ${fmt(200*w,0)}. Sample mean = ${fmt((200+3*two)/200,3)} E₁; theoretical mean = ${fmt(1+3*w,3)} E₁. The displayed state is unchanged.`);
+});
+function uncertaintyDemo() {
+ const s=val('sigma'),k0=val('centerK'),dk=1/(2*s);
+ put('sigmaValue',fmt(s,2)+' nm');put('centerKValue',fmt(k0,2)+' nm⁻¹');
+ const gaussian=(x,mean,sd)=>Math.exp(-.5*((x-mean)/sd)**2)/(Math.sqrt(TAU)*sd);
+ const p=chart('positionPlot',{x:[-4,4],y:[0,2.1],xLabel:'x (nm)',yLabel:'Position density (nm⁻¹)'});
+ p.area(x=>gaussian(x,0,s),-s,s);p.line(x=>gaussian(x,0,s));
+ const q=chart('momentumPlot',{x:[-12,12],y:[0,1],xLabel:'k = p / ℏ (nm⁻¹)',yLabel:'Wavenumber density (nm)'});
+ q.area(k=>gaussian(k,k0,dk),k0-dk,k0+dk,C.orange);q.line(k=>gaussian(k,k0,dk),C.orange);
+ put('uncertaintyReadout',`Δx = ${fmt(s)} nm; Δp / ℏ = Δk = ${fmt(dk)} nm⁻¹; ΔxΔp = 0.500 ℏ. Mean momentum ⟨p⟩ / ℏ = ${fmt(k0)} nm⁻¹. Both distributions integrate to 1 over the full real line (plots show finite windows).`);
+}
+on(['sigma','centerK'],uncertaintyDemo);
+function integrate(fn,a,b,N=1600) {let sum=fn(a)+fn(b);for(let i=1;i<N;i++)sum+=(i%2?4:2)*fn(a+(b-a)*i/N);return sum*(b-a)/(3*N);}
+function doubleWell(U,b) {
+ const a=(1-b)/2;
+ function eigen(odd) {
+  let lo=(PI/(2*a))**2,hi=(PI/a)**2*(1-1e-12);
+  function f(E) {const k=Math.sqrt(E),kap=Math.sqrt(U-E),z=kap*b/2;return k/Math.tan(k*a)+kap*(odd?1/Math.tanh(z):Math.tanh(z));}
+  for(let i=0;i<80;i++){const mid=(lo+hi)/2;if(f(mid)>0)lo=mid;else hi=mid;}
+  const E=(lo+hi)/2,k=Math.sqrt(E),kap=Math.sqrt(U-E),edge=Math.sin(k*a);
+  function raw(x) {
+   if(x<=a)return Math.sin(k*x);
+   if(x>=1-a)return (odd?-1:1)*Math.sin(k*(1-x));
+   return odd?edge*Math.sinh(kap*(.5-x))/Math.sinh(kap*b/2):edge*Math.cosh(kap*(x-.5))/Math.cosh(kap*b/2);
+  }
+  const norm=Math.sqrt(integrate(x=>raw(x)**2,0,1));
+  return {E,kap,phi:x=>raw(x)/norm,residual:f(E)};
+ }
+ const even=eigen(false),odd=eigen(true),gap=odd.E-even.E;
+ const overlap=integrate(x=>even.phi(x)*odd.phi(x),0,.5);
+ return {even,odd,gap,overlap,period:TAU/gap};
+}
+let tunnelCache=null;
+function tunnelDemo() {
+ const U=val('barrier'),b=val('barrierWidth'),t=val('tunnelTime');
+ if(!tunnelCache||tunnelCache.U!==U||tunnelCache.b!==b)tunnelCache={U,b,...doubleWell(U,b)};
+ const {even,odd,overlap,gap,period}=tunnelCache;
+ put('barrierValue',fmt(U,0));put('barrierWidthValue',fmt(b,2));put('tunnelTimeValue',fmt(t,3));
+ const density=x=>(even.phi(x)**2+odd.phi(x)**2)/2+even.phi(x)*odd.phi(x)*Math.cos(TAU*t);
+ const c=chart('tunnelPlot',{x:[0,1],y:[0,5.8],xLabel:'ξ = x / L',yLabel:'L |ψ|²',height:290});
+ c.shade((1-b)/2,(1+b)/2);c.line(density);c.wall(0);c.wall(1);
+ const left=.5+overlap*Math.cos(TAU*t);
+ put('tunnelReadout',`E₊ / E₀ = ${fmt(even.E,3)}; E₋ / E₀ = ${fmt(odd.E,3)}; barrier = ${U} E₀. Splitting ΔE / E₀ = ${fmt(gap,4)}. Period T = ${fmt(period,2)} ℏ/E₀. P(left half) = ${fmt(100*left,2)}%; P(right half) = ${fmt(100*(1-left),2)}%.`);
+}
+on(['barrier','barrierWidth','tunnelTime'],tunnelDemo);
+function drawAll() {phaseDemo();waveDemo();boxDemo();superDemo(!playing);uncertaintyDemo();tunnelDemo();}
+let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(drawAll,100);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stopPlay();superDemo();}});
+drawAll();
+</script>
+</body>
+</html>
