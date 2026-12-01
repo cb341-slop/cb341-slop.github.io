@@ -33,25 +33,29 @@ layout: null
   </header>
   <main aria-label="Public repositories">
     {% assign repositories = site.github.public_repositories | sort_natural: 'name' %}
+    {% assign page_count = 0 %}
     <ul>
       {% for repo in repositories %}
         {% unless repo.name == 'cb341-slop.github.io' %}
+        {% assign homepage_start = repo.homepage | slice: 0, 8 %}
+        {% assign homepage_http = repo.homepage | slice: 0, 7 %}
+        {% if homepage_start == 'https://' or homepage_http == 'http://' %}
+          {% assign page_count = page_count | plus: 1 %}
+          {% assign primary_url = repo.homepage %}
         <li>
-          <h2><a href="{{ repo.html_url | escape }}">{{ repo.name | escape }}</a>{% if repo.archived %} (archived){% endif %}</h2>
+          <h2><a href="{{ primary_url | escape }}">{{ repo.name | escape }}</a>{% if repo.archived %} (archived){% endif %}</h2>
           {% if repo.description and repo.description != '' %}<p>{{ repo.description | escape }}</p>{% endif %}
           <p class="links">
-            {% if repo.homepage and repo.homepage != '' %}
-              {% assign homepage_start = repo.homepage | slice: 0, 8 %}
-              {% assign homepage_http = repo.homepage | slice: 0, 7 %}
-              {% if homepage_start == 'https://' or homepage_http == 'http://' %}<a href="{{ repo.homepage | escape }}">Website</a>{% endif %}
-            {% endif %}
+            <a href="{{ repo.html_url | escape }}">Source</a>
             {% if repo.language %}<span>{{ repo.language | escape }}</span>{% endif %}
           </p>
         </li>
+        {% endif %}
         {% endunless %}
-      {% else %}
-        <li>No repository listing is available. <a href="https://github.com/orgs/cb341-slop/repositories">Browse repositories on GitHub</a>.</li>
       {% endfor %}
+      {% if page_count == 0 %}
+        <li>No project pages are listed yet. <a href="https://github.com/orgs/cb341-slop/repositories">Browse repositories on GitHub</a>.</li>
+      {% endif %}
     </ul>
   </main>
   <footer><a href="https://github.com/cb341-slop/cb341-slop.github.io">Page source</a></footer>

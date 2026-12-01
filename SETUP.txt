@@ -5,7 +5,8 @@ Run Publish repository index from the Actions tab, or push a change to main.
 The homepage lists cb341-slop public repositories through Jekyll's
 site.github.public_repositories. Names, descriptions, languages, archive flags,
 and Website links come from repository metadata. The homepage's own repository
-is omitted. No separate project catalogue needs editing.
+is omitted. Only repositories with an HTTP/HTTPS Website URL are listed.
+No separate project catalogue needs editing.
 
 Builds run on pushes to main, manually, and daily at 05:23 UTC (schedule timing
 can vary). Changes in other repositories appear at the next successful build.
