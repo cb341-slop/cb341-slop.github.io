@@ -1,0 +1,11 @@
+title: cb341-slop
+description: Experiments, visualizations, and small tools.
+url: https://cb341-slop.github.io
+baseurl: ""
+repository: cb341-slop/cb341-slop.github.io
+plugins:
+  - jekyll-github-metadata
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - SETUP.txt

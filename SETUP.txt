@@ -1,0 +1,21 @@
+Publish this folder as the cb341-slop/cb341-slop.github.io repository on main.
+In repository Settings > Pages, select GitHub Actions as the publishing source.
+Run Publish repository index from the Actions tab, or push a change to main.
+
+The homepage lists cb341-slop public repositories through Jekyll's
+site.github.public_repositories. Names, descriptions, languages, archive flags,
+and Website links come from repository metadata. The homepage's own repository
+is omitted. No separate project catalogue needs editing.
+
+Builds run on pushes to main, manually, and daily at 05:23 UTC (schedule timing
+can vary). Changes in other repositories appear at the next successful build.
+GitHub may disable scheduled workflows after 60 days of repository inactivity;
+re-enable the workflow in Actions if daily updates stop.
+
+For a Website link, set the project's Website field to an http:// or https:// URL.
+The workflow uses its built-in GitHub token; no personal access token is needed
+for public repository discovery.
+
+Local development: bundle install, then bundle exec jekyll serve.
+Local metadata discovery requires internet access; without it the page links
+to the organization's repository listing instead.

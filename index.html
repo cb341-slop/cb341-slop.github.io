@@ -1,0 +1,59 @@
+---
+layout: null
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ site.description | escape }}">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ site.title | escape }}</title>
+  <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { max-width: 70ch; margin: 0 auto; padding: 2rem 1rem; font: 1rem/1.6 ui-monospace, monospace; background: Canvas; color: CanvasText; }
+    h1 { font-size: 1.6rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+    p { margin: .4rem 0; }
+    a { color: LinkText; text-underline-offset: .18em; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+    ul { list-style: none; padding: 0; margin: 2rem 0; }
+    li { padding: 1rem 0; border-top: 1px solid GrayText; }
+    .links { display: flex; flex-wrap: wrap; gap: 1rem; }
+    footer { border-top: 1px solid GrayText; padding-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ site.title | escape }}</h1>
+    <p>{{ site.description | escape }}</p>
+    <a href="https://github.com/cb341-slop">GitHub organization</a>
+  </header>
+  <main aria-label="Public repositories">
+    {% assign repositories = site.github.public_repositories | sort_natural: 'name' %}
+    <ul>
+      {% for repo in repositories %}
+        {% unless repo.name == 'cb341-slop.github.io' %}
+        <li>
+          <h2><a href="{{ repo.html_url | escape }}">{{ repo.name | escape }}</a>{% if repo.archived %} (archived){% endif %}</h2>
+          {% if repo.description and repo.description != '' %}<p>{{ repo.description | escape }}</p>{% endif %}
+          <p class="links">
+            {% if repo.homepage and repo.homepage != '' %}
+              {% assign homepage_start = repo.homepage | slice: 0, 8 %}
+              {% assign homepage_http = repo.homepage | slice: 0, 7 %}
+              {% if homepage_start == 'https://' or homepage_http == 'http://' %}<a href="{{ repo.homepage | escape }}">Website</a>{% endif %}
+            {% endif %}
+            {% if repo.language %}<span>{{ repo.language | escape }}</span>{% endif %}
+          </p>
+        </li>
+        {% endunless %}
+      {% else %}
+        <li>No repository listing is available. <a href="https://github.com/orgs/cb341-slop/repositories">Browse repositories on GitHub</a>.</li>
+      {% endfor %}
+    </ul>
+  </main>
+  <footer><a href="https://github.com/cb341-slop/cb341-slop.github.io">Page source</a></footer>
+</body>
+</html>
