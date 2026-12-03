@@ -49,7 +49,7 @@ layout: null
         <tr>
           <td class="name"><a href="{{ primary_url | escape }}">{{ repo.name | escape }}/</a>{% if repo.archived %} (archived){% endif %}</td>
           <td>{% if repo.pushed_at %}<time datetime="{{ repo.pushed_at | date_to_xmlschema }}">{{ repo.pushed_at | date: '%Y-%m-%d %H:%M' }}</time>{% else %}—{% endif %}</td>
-          <td>{{ repo.description | strip | default: '-' | escape }}</td>
+          <td>{{ repo.description | strip | default: '—' | escape }}</td>
           <td><a href="{{ repo.html_url | escape }}">source</a></td>
         </tr>
         {%- endif -%}
