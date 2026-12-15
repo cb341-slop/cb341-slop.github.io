@@ -1,0 +1,335 @@
+---
+layout: null
+artifact: true
+title: "Sierpiński triangle"
+description: "Draw a Sierpiński triangle using subdivision or the chaos game and save it as a PNG."
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | escape }}</title>
+<meta name="description" content="{{ page.description | escape }}">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f9f8f3'/%3E%3Cpath d='M16 2 23 15H9zM9 15l7 13H2zM23 15l7 13H16z' fill='%232637be'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#f3f2ec;--panel:#faf9f4;--ink:#20211f;--quiet:#575b55;--line:#b6b9af;--accent:#2637be}
+@media(prefers-color-scheme:dark){:root{--bg:#191c1b;--panel:#242825;--ink:#eff0e9;--quiet:#b5bbb3;--line:#555c55;--accent:#abb5ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Mono",ui-monospace,SFMono-Regular,Consolas,monospace}
+main{max-width:1580px;margin:auto;padding:clamp(16px,3vw,48px)}
+header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+header svg{width:37px;height:34px;fill:var(--accent)}
+h1{margin:0;font-size:clamp(23px,3vw,40px);letter-spacing:-.065em;line-height:1.15}
+.workspace{display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--line);background:var(--panel)}
+aside{padding:22px;border-right:1px solid var(--line)}
+h2,legend{line-height:1.4;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+fieldset{margin:0 0 24px;padding:0;border:0;min-width:0}
+legend{margin:0 0 12px;padding:0;color:var(--quiet)}
+label{display:block;font-size:13px;margin-bottom:4px}
+input,select,button{font:inherit;border:1px solid var(--line);border-radius:0;padding:7px 9px;background:var(--panel);color:var(--ink)}
+input,select{width:100%;min-width:0}
+select{margin-bottom:12px}
+.dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{cursor:pointer}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:700}
+.actions{display:flex;gap:8px}.actions button{flex:1}
+details{margin-top:24px;color:var(--quiet);font-size:12px}
+summary{cursor:pointer}
+section{min-width:0;display:flex;flex-direction:column}
+.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.bar{border-bottom:1px solid var(--line)}.bar h2{margin:0}
+.bar button{padding:4px 10px;font-size:12px}
+.stage{background:var(--bg);padding:clamp(8px,2vw,28px);display:grid;grid-template:100% / 100%;place-items:center;min-height:330px;height:clamp(420px,67vh,760px)}
+canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;min-width:0;min-height:0;border:1px solid var(--line);background:#f9f8f3}
+footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overflow-wrap:anywhere}#state{color:var(--ink)}
+@media(max-width:740px){main{padding:12px}header{margin:6px 0 16px}.workspace{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:16px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{margin:0}.actions{grid-column:1/-1}details{margin-top:12px}.stage{height:48vh;min-height:240px}}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 1 23.5 14H8.5zM8.5 14 16 27H1zM23.5 14 31 27H16z"/></svg><h1>Sierpiński triangle</h1></header>
+<div class="workspace">
+<aside>
+<form id="settings">
+<fieldset><legend>Construction</legend>
+<label for="method">Method</label><select id="method"><option value="depth">Subdivision</option><option value="points">Chaos game</option></select>
+<label id="countLabel" for="count">Depth N</label><input id="count" value="8" required spellcheck="false" autocomplete="off">
+</fieldset>
+<fieldset><legend>Canvas size</legend><div class="dimensions">
+<div><label for="width">Width (px)</label><input id="width" type="number" min="1" max="1000000" value="4096" required></div>
+<div><label for="height">Height (px)</label><input id="height" type="number" min="1" max="1000000" value="3072" required></div>
+</div></fieldset>
+<div class="actions"><button class="primary" type="submit">Draw</button><button type="button" id="pause" disabled>Pause</button></div>
+</form>
+<details><summary>Drawing notes</summary>
+<p>Subdivision removes the middle triangle at every level. Depth 0 draws a solid triangle. Each view subdivides until it reaches N or individual pixels.</p>
+<p>The chaos game repeatedly moves halfway toward a randomly chosen corner and marks one pixel. N counts plotted points. Pause to save a partial drawing.</p>
+<p>Enter whole numbers or scientific notation such as 1e12. Each canvas side supports up to 1,000,000 pixels. Export time and memory depend on the dimensions and drawing.</p></details>
+</aside>
+<section aria-labelledby="previewTitle"><div class="bar"><h2 id="previewTitle">Canvas preview</h2><button id="save" disabled>Save PNG</button></div>
+<div class="stage"><canvas id="preview" aria-label="Sierpiński triangle drawing"></canvas></div>
+<footer><output id="state" aria-live="polite">Starting…</output><span id="size"></span></footer>
+</section></div>
+</main>
+
+<script id="workerSource" type="text/plain">
+let width, height, method, target, done = 0n, paused = false, finished = false;
+let side, altitude, left, top, view, viewSide, viewAltitude, viewLeft, viewTop;
+let x = 0.5, y = 0.5, timer, lastPaint = 0;
+let previewImage, previewPixels, inkPixel;
+const tileSide = 64, tileRowBytes = tileSide / 8;
+const tiles = new Map();
+const ink = '#2637be', paper = '#f9f8f3';
+
+function start(job) {
+  ({width, height, method} = job);
+  target = BigInt(job.count);
+  side = Math.min(width, height * 2 / Math.sqrt(3)) * .93;
+  altitude = side * Math.sqrt(3) / 2;
+  left = (width - side) / 2;
+  top = (height - altitude) / 2;
+  view = new OffscreenCanvas(job.pw, job.ph);
+  const sx = view.width / width, sy = view.height / height;
+  viewSide = side * sx; viewAltitude = altitude * sy;
+  viewLeft = left * sx; viewTop = top * sy;
+  const ctx = view.getContext('2d');
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, view.width, view.height);
+  ctx.fillStyle = ink;
+  if (method === 'depth') {
+    const depth = pixelDepth(viewSide);
+    let paths = 0;
+    ctx.beginPath();
+    function triangle(cx, cy, w, h, level) {
+      if (level === 0) {
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + w/2, cy + h);
+        ctx.lineTo(cx - w/2, cy + h);
+        ctx.closePath();
+        if (++paths === 512) {
+          ctx.fill(); ctx.beginPath(); paths = 0;
+        }
+        return;
+      }
+      triangle(cx, cy, w/2, h/2, level-1);
+      triangle(cx-w/4, cy+h/2, w/2, h/2, level-1);
+      triangle(cx+w/4, cy+h/2, w/2, h/2, level-1);
+    }
+    triangle(viewLeft + viewSide/2, viewTop, viewSide, viewAltitude, depth);
+    ctx.fill();
+    finished = true; report(); return;
+  }
+  previewImage = ctx.getImageData(0, 0, view.width, view.height);
+  previewPixels = new Uint32Array(previewImage.data.buffer);
+  inkPixel = new Uint32Array(Uint8Array.of(38,55,190,255).buffer)[0];
+  // Discard the initial transient before counting points.
+  for (let i = 0; i < 52; i++) step();
+  batch();
+}
+function pixelDepth(span) {
+  const limit = Math.max(0, Math.ceil(Math.log2(span)));
+  return target < BigInt(limit) ? Number(target) : limit;
+}
+function step() {
+  const corner = Math.floor(Math.random() * 3);
+  x = (x + corner * .5) / 2;
+  y = (y + (corner === 1 ? 0 : 1)) / 2;
+}
+function batch() {
+  if (paused || finished) return;
+  const n = Number(target - done > 32768n ? 32768n : target - done);
+  const stride = Math.ceil(width / tileSide);
+  for (let i = 0; i < n; i++) {
+    step();
+    const px = Math.floor(left + x*side), py = Math.floor(top + y*altitude);
+    const key = Math.floor(py / tileSide) * stride + Math.floor(px / tileSide);
+    let tile = tiles.get(key);
+    if (!tile) { tile = new Uint8Array(tileSide * tileRowBytes); tiles.set(key, tile); }
+    tile[(py % tileSide)*tileRowBytes + ((px % tileSide) >>> 3)] |= 128 >>> (px & 7);
+    const vx = Math.floor(px * view.width / width), vy = Math.floor(py * view.height / height);
+    previewPixels[vy * view.width + vx] = inkPixel;
+  }
+  done += BigInt(n);
+  finished = done === target;
+  if (finished || performance.now() - lastPaint > 220) report();
+  if (!finished) timer = setTimeout(batch, 0);
+}
+function report() {
+  if (previewImage) view.getContext('2d').putImageData(previewImage, 0, 0);
+  const bitmap = view.transferToImageBitmap();
+  postMessage({type:'frame', done:String(done), paused, finished, bitmap}, [bitmap]);
+  lastPaint = performance.now();
+}
+
+// Encode one indexed bit per pixel, streaming scanlines through zlib.
+const crcTable = Uint32Array.from({length:256}, (_, i) => {
+  let c = i;
+  for (let bit = 0; bit < 8; bit++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
+  return c >>> 0;
+});
+function u32(n) { return Uint8Array.of(n >>> 24, n >>> 16, n >>> 8, n); }
+function chunk(name, data) {
+  const tag = new TextEncoder().encode(name);
+  let crc = 0xffffffff;
+  for (const bytes of [tag, data]) for (const b of bytes) crc = crcTable[(crc ^ b) & 255] ^ (crc >>> 8);
+  return new Blob([u32(data.length), tag, data, u32(~crc)]);
+}
+function span(row, a, b) {
+  let first = Math.max(0, Math.ceil(a - .5)), end = Math.min(width, Math.floor(b - .5) + 1);
+  while (first < end && (first & 7)) { row[first >>> 3] |= 128 >>> (first & 7); first++; }
+  const whole = end & ~7;
+  if (whole > first) { row.fill(255, first >>> 3, whole >>> 3); first = whole; }
+  while (first < end) { row[first >>> 3] |= 128 >>> (first & 7); first++; }
+}
+function triangleRow(row, cx, w, fraction, level) {
+  if (!level) { span(row, cx - w*fraction/2, cx + w*fraction/2); return; }
+  if (fraction < .5) triangleRow(row, cx, w/2, fraction*2, level-1);
+  else {
+    triangleRow(row, cx-w/4, w/2, fraction*2-1, level-1);
+    triangleRow(row, cx+w/4, w/2, fraction*2-1, level-1);
+  }
+}
+async function save() {
+  const header = Uint8Array.of(...u32(width), ...u32(height), 1, 3, 0, 0, 0);
+  const parts = [Uint8Array.of(137,80,78,71,13,10,26,10), chunk('IHDR',header),
+    chunk('PLTE',Uint8Array.of(249,248,243,38,55,190))];
+  const compression = new CompressionStream('deflate');
+  const writer = compression.writable.getWriter();
+  const reader = compression.readable.getReader();
+  const collect = (async () => {
+    for (;;) {
+      const {value, done} = await reader.read();
+      if (done) return;
+      parts.push(chunk('IDAT', value));
+    }
+  })();
+  const stride = Math.ceil(width/tileSide), rowSize = 1 + Math.ceil(width/8);
+  const rowsPerBatch = Math.max(1, Math.min(256, Math.floor(524288/rowSize)));
+  const depth = pixelDepth(side);
+  let lastUpdate = 0;
+  for (let first = 0; first < height; first += rowsPerBatch) {
+    const rows = Math.min(rowsPerBatch, height - first);
+    const data = new Uint8Array(rowSize * rows);
+    for (let j = 0; j < rows; j++) {
+      const py = first + j;
+      const row = data.subarray(j*rowSize+1, (j+1)*rowSize);
+      if (method === 'depth') {
+        const fraction = (py + .5 - top) / altitude;
+        if (fraction >= 0 && fraction <= 1) triangleRow(row, width/2, side, fraction, depth);
+      } else {
+        for (let tx = 0; tx < stride; tx++) {
+          const tile = tiles.get(Math.floor(py / tileSide)*stride + tx);
+          if (!tile) continue;
+          const offset = (py % tileSide)*tileRowBytes;
+          const dest = tx*tileRowBytes;
+          row.set(tile.subarray(offset, offset + Math.min(tileRowBytes, row.length-dest)), dest);
+        }
+      }
+    }
+    await writer.write(data);
+    if (performance.now() - lastUpdate > 250) {
+      postMessage({type:'saving', percent:Math.floor(100*(first+rows)/height)});
+      lastUpdate = performance.now();
+    }
+  }
+  await writer.close(); await collect;
+  parts.push(chunk('IEND',new Uint8Array()));
+  postMessage({type:'saved', blob:new Blob(parts,{type:'image/png'})});
+}
+onmessage = ({data}) => {
+  if (data.type === 'start') start(data);
+  if (data.type === 'pause') { clearTimeout(timer); paused = true; report(); }
+  if (data.type === 'resume' && paused) { paused = false; batch(); }
+  if (data.type === 'save') save().catch(error => postMessage({type:'saveError', message:error.message}));
+};
+</script>
+<script>
+const el = id => document.getElementById(id);
+const workerUrl = URL.createObjectURL(new Blob([el('workerSource').textContent], {type:'text/javascript'}));
+let worker, job, paused, finished, statusText;
+const counts = {depth:'8', points:'1000000'};
+let selected = 'depth';
+el('method').onchange = () => {
+  counts[selected] = el('count').value;
+  selected = el('method').value;
+  el('count').value = counts[selected];
+  el('count').setCustomValidity('');
+  el('countLabel').textContent = selected === 'depth' ? 'Depth N' : 'Points N';
+};
+function integer(text) {
+  const match = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(text.trim());
+  if (!match) return null;
+  const fraction = match[2] || '';
+  const digits = (match[1] + fraction).replace(/^0+/, '');
+  if (!digits) return '0';
+  const shift = Number(match[3] || 0) - fraction.length;
+  if (shift < -digits.length || shift + digits.length > 100000) return null;
+  if (shift >= 0) return digits + '0'.repeat(shift);
+  return /^0+$/.test(digits.slice(shift)) ? digits.slice(0, shift) : null;
+}
+el('count').oninput = () => el('count').setCustomValidity('');
+function buttons() {
+  el('pause').disabled = job.method !== 'points' || finished;
+  el('pause').textContent = paused && !finished ? 'Resume' : 'Pause';
+  el('save').disabled = !paused && !finished;
+}
+function draw() {
+  const count = integer(el('count').value);
+  if (count === null) {
+    el('count').setCustomValidity('Enter a nonnegative whole number with at most 100,000 digits, for example 8 or 1e12.');
+    el('count').reportValidity(); return;
+  }
+  const width = el('width').valueAsNumber, height = el('height').valueAsNumber;
+  const scale = Math.min(1, 1400/width, 1000/height);
+  job = {type:'start', width, height, pw:Math.max(1,Math.round(width*scale)),
+    ph:Math.max(1,Math.round(height*scale)), method:selected, count};
+  if (worker) worker.terminate();
+  worker = new Worker(workerUrl);
+  const active = worker;
+  paused = finished = false;
+  const canvas = el('preview');
+  canvas.width = job.pw; canvas.height = job.ph;
+  el('size').textContent = width.toLocaleString()+' × '+height.toLocaleString()+' px';
+  el('state').textContent = 'Drawing…'; buttons();
+  worker.onerror = event => {
+    if (active !== worker) return;
+    el('state').textContent = 'Drawing failed. '+event.message;
+    el('pause').disabled = el('save').disabled = true;
+  };
+  worker.onmessage = ({data}) => {
+    if (active !== worker) { data.bitmap?.close(); return; }
+    if (data.type === 'frame') {
+      canvas.getContext('2d').drawImage(data.bitmap, 0, 0); data.bitmap.close();
+      paused = data.paused; finished = data.finished;
+      statusText = finished ? 'Complete' : paused ? 'Paused' : 'Drawing';
+      if (job.method === 'points') statusText += ' · '+BigInt(data.done).toLocaleString()+' points';
+      else statusText += ' · depth '+(job.count.length < 20 ? job.count : job.count.slice(0,1)+'… ('+job.count.length+' digits)');
+      el('state').textContent = statusText; buttons();
+    } else if (data.type === 'saving') el('state').textContent = 'Encoding PNG · '+data.percent+'%';
+    else if (data.type === 'saved') {
+      const url = URL.createObjectURL(data.blob), a = document.createElement('a');
+      a.href = url; a.download = 'sierpinski-'+job.method+'-'+job.width+'x'+job.height+'.png'; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      el('state').textContent = statusText; buttons();
+    } else if (data.type === 'saveError') {
+      el('state').textContent = 'Export failed. '+data.message; buttons();
+    }
+  };
+  worker.postMessage(job);
+}
+el('settings').onsubmit = event => { event.preventDefault(); draw(); };
+el('pause').onclick = () => {
+  el('pause').disabled = el('save').disabled = true;
+  worker.postMessage({type:paused ? 'resume' : 'pause'});
+};
+el('save').onclick = () => {
+  el('save').disabled = el('pause').disabled = true;
+  el('state').textContent = 'Encoding PNG…';
+  worker.postMessage({type:'save'});
+};
+draw();
+</script>
+</body></html>
