@@ -2,7 +2,7 @@
 layout: null
 artifact: true
 title: "Sierpiński triangle"
-description: "Draw a Sierpiński triangle using subdivision or the chaos game and save it as a PNG."
+description: "Pan and zoom a Sierpiński triangle drawn by subdivision or the chaos game, and save the current view as a PNG."
 ---
 <!doctype html>
 <html lang="en">
@@ -30,10 +30,9 @@ label{display:block;font-size:13px;margin-bottom:4px}
 input,select,button{font:inherit;border:1px solid var(--line);border-radius:0;padding:7px 9px;background:var(--panel);color:var(--ink)}
 input,select{width:100%;min-width:0}
 select{margin-bottom:12px}
-.dimensions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{cursor:pointer}
 button:disabled{opacity:.48;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .primary{background:var(--accent);color:var(--panel);border-color:var(--accent);font-weight:700}
 .actions{display:flex;gap:8px}.actions button{flex:1}
 details{margin-top:24px;color:var(--quiet);font-size:12px}
@@ -42,10 +41,12 @@ section{min-width:0;display:flex;flex-direction:column}
 .bar,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;flex-wrap:wrap}
 .bar{border-bottom:1px solid var(--line)}.bar h2{margin:0}
 .bar button{padding:4px 10px;font-size:12px}
-.stage{background:var(--bg);padding:clamp(8px,2vw,28px);display:grid;grid-template:100% / 100%;place-items:center;min-height:330px;height:clamp(420px,67vh,760px)}
-canvas{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;min-width:0;min-height:0;border:1px solid var(--line);background:#f9f8f3}
+.view-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.stage{position:relative;min-height:330px;height:clamp(420px,67vh,760px)}
+canvas{display:block;width:100%;height:100%;background:#f9f8f3;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overflow-wrap:anywhere}#state{color:var(--ink)}
-@media(max-width:740px){main{padding:12px}header{margin:6px 0 16px}.workspace{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:16px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{margin:0}.actions{grid-column:1/-1}details{margin-top:12px}.stage{height:48vh;min-height:240px}}
+@media(max-width:740px){main{padding:12px}header{margin:6px 0 16px}.workspace{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);padding:16px}form{display:grid;grid-template-columns:1fr 1fr;gap:12px}fieldset{margin:0}.actions{align-items:end;flex-wrap:wrap}details{margin-top:12px}.stage{height:48vh;min-height:240px}}
 </style>
 </head>
 <body>
@@ -58,198 +59,32 @@ footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overfl
 <label for="method">Method</label><select id="method"><option value="depth">Subdivision</option><option value="points">Chaos game</option></select>
 <label id="countLabel" for="count">Depth N</label><input id="count" value="8" required spellcheck="false" autocomplete="off">
 </fieldset>
-<fieldset><legend>Canvas size</legend><div class="dimensions">
-<div><label for="width">Width (px)</label><input id="width" type="number" min="1" max="1000000" value="4096" required></div>
-<div><label for="height">Height (px)</label><input id="height" type="number" min="1" max="1000000" value="3072" required></div>
-</div></fieldset>
 <div class="actions"><button class="primary" type="submit">Draw</button><button type="button" id="pause" disabled>Pause</button></div>
 </form>
 <details><summary>Drawing notes</summary>
-<p>Subdivision removes the middle triangle at every level. Depth 0 draws a solid triangle. Each view subdivides until it reaches N or individual pixels.</p>
+<p>Subdivision removes the middle triangle at every level. Depth 0 draws a solid triangle. Each level retains ¾ of the ink area. A pixel averages the light from its ink and background, so fine detail fades as the holes get smaller.</p>
 <p>The chaos game repeatedly moves halfway toward a randomly chosen corner and marks one pixel. N counts plotted points. Pause to save a partial drawing.</p>
-<p>Enter whole numbers or scientific notation such as 1e12. Each canvas side supports up to 1,000,000 pixels. Export time and memory depend on the dimensions and drawing.</p></details>
+<p>Enter whole numbers or scientific notation such as 1e12. The arrow keys pan the focused canvas. Use + or − to zoom and Home to fit the triangle.</p></details>
 </aside>
-<section aria-labelledby="previewTitle"><div class="bar"><h2 id="previewTitle">Canvas preview</h2><button id="save" disabled>Save PNG</button></div>
-<div class="stage"><canvas id="preview" aria-label="Sierpiński triangle drawing"></canvas></div>
-<footer><output id="state" aria-live="polite">Starting…</output><span id="size"></span></footer>
+<section aria-labelledby="previewTitle"><div class="bar"><h2 id="previewTitle">Canvas</h2>
+<div class="view-actions"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="fit">Fit triangle</button><button type="button" id="save" disabled>Save PNG</button></div></div>
+<div class="stage"><canvas id="preview" tabindex="0" aria-label="Interactive Sierpiński triangle" aria-describedby="hint"></canvas></div>
+<footer><output id="state" aria-live="polite">Starting…</output><span id="hint">Drag to pan · Scroll or pinch to zoom</span></footer>
 </section></div>
 </main>
-
-<script id="workerSource" type="text/plain">
-let width, height, method, target, done = 0n, paused = false, finished = false;
-let side, altitude, left, top, view, viewSide, viewAltitude, viewLeft, viewTop;
-let x = 0.5, y = 0.5, timer, lastPaint = 0;
-let previewImage, previewPixels, inkPixel;
-const tileSide = 64, tileRowBytes = tileSide / 8;
-const tiles = new Map();
-const ink = '#2637be', paper = '#f9f8f3';
-
-function start(job) {
-  ({width, height, method} = job);
-  target = BigInt(job.count);
-  side = Math.min(width, height * 2 / Math.sqrt(3)) * .93;
-  altitude = side * Math.sqrt(3) / 2;
-  left = (width - side) / 2;
-  top = (height - altitude) / 2;
-  view = new OffscreenCanvas(job.pw, job.ph);
-  const sx = view.width / width, sy = view.height / height;
-  viewSide = side * sx; viewAltitude = altitude * sy;
-  viewLeft = left * sx; viewTop = top * sy;
-  const ctx = view.getContext('2d');
-  ctx.fillStyle = paper;
-  ctx.fillRect(0, 0, view.width, view.height);
-  ctx.fillStyle = ink;
-  if (method === 'depth') {
-    const depth = pixelDepth(viewSide);
-    let paths = 0;
-    ctx.beginPath();
-    function triangle(cx, cy, w, h, level) {
-      if (level === 0) {
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(cx + w/2, cy + h);
-        ctx.lineTo(cx - w/2, cy + h);
-        ctx.closePath();
-        if (++paths === 512) {
-          ctx.fill(); ctx.beginPath(); paths = 0;
-        }
-        return;
-      }
-      triangle(cx, cy, w/2, h/2, level-1);
-      triangle(cx-w/4, cy+h/2, w/2, h/2, level-1);
-      triangle(cx+w/4, cy+h/2, w/2, h/2, level-1);
-    }
-    triangle(viewLeft + viewSide/2, viewTop, viewSide, viewAltitude, depth);
-    ctx.fill();
-    finished = true; report(); return;
-  }
-  previewImage = ctx.getImageData(0, 0, view.width, view.height);
-  previewPixels = new Uint32Array(previewImage.data.buffer);
-  inkPixel = new Uint32Array(Uint8Array.of(38,55,190,255).buffer)[0];
-  // Discard the initial transient before counting points.
-  for (let i = 0; i < 52; i++) step();
-  batch();
-}
-function pixelDepth(span) {
-  const limit = Math.max(0, Math.ceil(Math.log2(span)));
-  return target < BigInt(limit) ? Number(target) : limit;
-}
-function step() {
-  const corner = Math.floor(Math.random() * 3);
-  x = (x + corner * .5) / 2;
-  y = (y + (corner === 1 ? 0 : 1)) / 2;
-}
-function batch() {
-  if (paused || finished) return;
-  const n = Number(target - done > 32768n ? 32768n : target - done);
-  const stride = Math.ceil(width / tileSide);
-  for (let i = 0; i < n; i++) {
-    step();
-    const px = Math.floor(left + x*side), py = Math.floor(top + y*altitude);
-    const key = Math.floor(py / tileSide) * stride + Math.floor(px / tileSide);
-    let tile = tiles.get(key);
-    if (!tile) { tile = new Uint8Array(tileSide * tileRowBytes); tiles.set(key, tile); }
-    tile[(py % tileSide)*tileRowBytes + ((px % tileSide) >>> 3)] |= 128 >>> (px & 7);
-    const vx = Math.floor(px * view.width / width), vy = Math.floor(py * view.height / height);
-    previewPixels[vy * view.width + vx] = inkPixel;
-  }
-  done += BigInt(n);
-  finished = done === target;
-  if (finished || performance.now() - lastPaint > 220) report();
-  if (!finished) timer = setTimeout(batch, 0);
-}
-function report() {
-  if (previewImage) view.getContext('2d').putImageData(previewImage, 0, 0);
-  const bitmap = view.transferToImageBitmap();
-  postMessage({type:'frame', done:String(done), paused, finished, bitmap}, [bitmap]);
-  lastPaint = performance.now();
-}
-
-// Encode one indexed bit per pixel, streaming scanlines through zlib.
-const crcTable = Uint32Array.from({length:256}, (_, i) => {
-  let c = i;
-  for (let bit = 0; bit < 8; bit++) c = (c >>> 1) ^ ((c & 1) ? 0xedb88320 : 0);
-  return c >>> 0;
-});
-function u32(n) { return Uint8Array.of(n >>> 24, n >>> 16, n >>> 8, n); }
-function chunk(name, data) {
-  const tag = new TextEncoder().encode(name);
-  let crc = 0xffffffff;
-  for (const bytes of [tag, data]) for (const b of bytes) crc = crcTable[(crc ^ b) & 255] ^ (crc >>> 8);
-  return new Blob([u32(data.length), tag, data, u32(~crc)]);
-}
-function span(row, a, b) {
-  let first = Math.max(0, Math.ceil(a - .5)), end = Math.min(width, Math.floor(b - .5) + 1);
-  while (first < end && (first & 7)) { row[first >>> 3] |= 128 >>> (first & 7); first++; }
-  const whole = end & ~7;
-  if (whole > first) { row.fill(255, first >>> 3, whole >>> 3); first = whole; }
-  while (first < end) { row[first >>> 3] |= 128 >>> (first & 7); first++; }
-}
-function triangleRow(row, cx, w, fraction, level) {
-  if (!level) { span(row, cx - w*fraction/2, cx + w*fraction/2); return; }
-  if (fraction < .5) triangleRow(row, cx, w/2, fraction*2, level-1);
-  else {
-    triangleRow(row, cx-w/4, w/2, fraction*2-1, level-1);
-    triangleRow(row, cx+w/4, w/2, fraction*2-1, level-1);
-  }
-}
-async function save() {
-  const header = Uint8Array.of(...u32(width), ...u32(height), 1, 3, 0, 0, 0);
-  const parts = [Uint8Array.of(137,80,78,71,13,10,26,10), chunk('IHDR',header),
-    chunk('PLTE',Uint8Array.of(249,248,243,38,55,190))];
-  const compression = new CompressionStream('deflate');
-  const writer = compression.writable.getWriter();
-  const reader = compression.readable.getReader();
-  const collect = (async () => {
-    for (;;) {
-      const {value, done} = await reader.read();
-      if (done) return;
-      parts.push(chunk('IDAT', value));
-    }
-  })();
-  const stride = Math.ceil(width/tileSide), rowSize = 1 + Math.ceil(width/8);
-  const rowsPerBatch = Math.max(1, Math.min(256, Math.floor(524288/rowSize)));
-  const depth = pixelDepth(side);
-  let lastUpdate = 0;
-  for (let first = 0; first < height; first += rowsPerBatch) {
-    const rows = Math.min(rowsPerBatch, height - first);
-    const data = new Uint8Array(rowSize * rows);
-    for (let j = 0; j < rows; j++) {
-      const py = first + j;
-      const row = data.subarray(j*rowSize+1, (j+1)*rowSize);
-      if (method === 'depth') {
-        const fraction = (py + .5 - top) / altitude;
-        if (fraction >= 0 && fraction <= 1) triangleRow(row, width/2, side, fraction, depth);
-      } else {
-        for (let tx = 0; tx < stride; tx++) {
-          const tile = tiles.get(Math.floor(py / tileSide)*stride + tx);
-          if (!tile) continue;
-          const offset = (py % tileSide)*tileRowBytes;
-          const dest = tx*tileRowBytes;
-          row.set(tile.subarray(offset, offset + Math.min(tileRowBytes, row.length-dest)), dest);
-        }
-      }
-    }
-    await writer.write(data);
-    if (performance.now() - lastUpdate > 250) {
-      postMessage({type:'saving', percent:Math.floor(100*(first+rows)/height)});
-      lastUpdate = performance.now();
-    }
-  }
-  await writer.close(); await collect;
-  parts.push(chunk('IEND',new Uint8Array()));
-  postMessage({type:'saved', blob:new Blob(parts,{type:'image/png'})});
-}
-onmessage = ({data}) => {
-  if (data.type === 'start') start(data);
-  if (data.type === 'pause') { clearTimeout(timer); paused = true; report(); }
-  if (data.type === 'resume' && paused) { paused = false; batch(); }
-  if (data.type === 'save') save().catch(error => postMessage({type:'saveError', message:error.message}));
-};
-</script>
 <script>
 const el = id => document.getElementById(id);
-const workerUrl = URL.createObjectURL(new Blob([el('workerSource').textContent], {type:'text/javascript'}));
-let worker, job, paused, finished, statusText;
+const canvas = el('preview');
+const ctx = canvas.getContext('2d', {alpha:false});
+const altitude = Math.sqrt(3) / 2;
+const ink = [38,55,190], paper = [249,248,243];
+let zoom = 1, centerX = .5, centerY = altitude / 2;
+let method, target, countLabel, pendingFrame, dirty = true;
+let cssWidth, cssHeight, pixelRatio;
+let seed, randomState, pointX, pointY, plotted, progress, paused;
+let pixels, image;
+const inkPixel = new Uint32Array(Uint8Array.of(...ink,255).buffer)[0];
+const paperPixel = new Uint32Array(Uint8Array.of(...paper,255).buffer)[0];
 const counts = {depth:'8', points:'1000000'};
 let selected = 'depth';
 el('method').onchange = () => {
@@ -270,11 +105,166 @@ function integer(text) {
   if (shift >= 0) return digits + '0'.repeat(shift);
   return /^0+$/.test(digits.slice(shift)) ? digits.slice(0, shift) : null;
 }
-el('count').oninput = () => el('count').setCustomValidity('');
-function buttons() {
-  el('pause').disabled = job.method !== 'points' || finished;
-  el('pause').textContent = paused && !finished ? 'Resume' : 'Pause';
-  el('save').disabled = !paused && !finished;
+el('count').oninput = () => {
+  el('count').setCustomValidity('');
+  if (selected === 'depth' && integer(el('count').value) !== null) draw();
+};
+function fitScale() {
+  return .93 * Math.min(cssWidth, cssHeight / altitude);
+}
+function schedule() {
+  if (!pendingFrame) pendingFrame = requestAnimationFrame(render);
+}
+function changeView() {
+  dirty = true;
+  el('save').disabled = true;
+  schedule();
+}
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const ratio = window.devicePixelRatio || 1;
+  if (rect.width === cssWidth && rect.height === cssHeight && ratio === pixelRatio) return;
+  cssWidth = rect.width;
+  cssHeight = rect.height;
+  pixelRatio = ratio;
+  canvas.width = Math.max(1, Math.round(cssWidth * ratio));
+  canvas.height = Math.max(1, Math.round(cssHeight * ratio));
+  changeView();
+}
+// Average light in linear RGB, then encode the result for the sRGB canvas.
+function linear(channel) {
+  const v = channel / 255;
+  return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+}
+const coverageSteps = 8192;
+const coverageColors = Uint32Array.from({length:coverageSteps + 1}, (_, i) => {
+  const channels = paper.map((value, c) => {
+    const light = linear(value) + (linear(ink[c]) - linear(value)) * i / coverageSteps;
+    return Math.round(255 * (light <= .0031308 ? 12.92 * light : 1.055 * light ** (1/2.4) - .055));
+  });
+  return new Uint32Array(Uint8Array.of(...channels, 255).buffer)[0];
+});
+
+// Mean position of a straight edge within a unit pixel, clipped to [0, 1].
+function clippedEdge(a, b) {
+  if (b <= 0) return 0;
+  if (a >= 1) return 1;
+  if (a === b) return a;
+  const lo = Math.max(0, a), hi = Math.min(1, b);
+  return ((hi - lo) * (lo + hi) / 2 + Math.max(0, b - 1)) / (b - a);
+}
+let coverage, subdivisionImage, subdivisionPixels;
+function subdivision(x, y, side, height) {
+  const width = canvas.width, rows = canvas.height;
+  if (subdivisionImage?.width !== width || subdivisionImage.height !== rows) {
+    subdivisionImage = ctx.createImageData(width, rows);
+    subdivisionPixels = new Uint32Array(subdivisionImage.data.buffer);
+    coverage = new Float32Array(width * rows);
+  }
+  coverage.fill(0);
+  const depth = Number(target);
+  const totalArea = side * height / 2 * .75 ** depth;
+
+  function triangle(cx, cy, w, h, level, area) {
+    const left = cx - w/2, right = cx + w/2, bottom = cy + h;
+    if (right <= 0 || left >= width || bottom <= 0 || cy >= rows) return;
+    const px = Math.floor(left), py = Math.floor(cy);
+    if (right <= px + 1 && bottom <= py + 1) {
+      coverage[py * width + px] += area;
+      return;
+    }
+    // Subdivide pixel-straddling triangles down to 1/32 of a device pixel.
+    // Below that scale distribute their remaining ink by triangle/pixel overlap.
+    if (level < depth && Math.max(w, h) > 1/32) {
+      triangle(cx, cy, w/2, h/2, level+1, area/3);
+      triangle(cx-w/4, cy+h/2, w/2, h/2, level+1, area/3);
+      triangle(cx+w/4, cy+h/2, w/2, h/2, level+1, area/3);
+      return;
+    }
+    const density = level === depth ? 1 : area / (w*h/2);
+    const slope = w / (2*h);
+    for (let row = Math.max(0, py); row < Math.min(rows, bottom); row++) {
+      const y0 = Math.max(row, cy), y1 = Math.min(row+1, bottom);
+      const r0 = (y0-cy)*slope, r1 = (y1-cy)*slope;
+      const end = Math.min(width, Math.ceil(cx+r1));
+      for (let col = Math.max(0, Math.floor(cx-r1)); col < end; col++) {
+        const mid = cx - col;
+        const fraction = clippedEdge(mid+r0, mid+r1) - clippedEdge(mid-r1, mid-r0);
+        coverage[row*width + col] += density * (y1-y0) * fraction;
+      }
+    }
+  }
+  // At this level each triangle spans at least one pixel in each direction.
+  // A pixel intersects at most two rows of triangles and two triangles per row.
+  const gridLevel = Math.min(depth, Math.max(0, Math.floor(Math.log2(Math.min(side, height)))));
+  const pixelBound = Math.min(1, totalArea, 4 * totalArea / 3 ** gridLevel);
+  if (coverageColors[Math.round(pixelBound*coverageSteps)] === paperPixel) {
+    subdivisionPixels.fill(paperPixel);
+  } else {
+    triangle(x + side/2, y, side, height, 0, totalArea);
+    for (let i = 0; i < coverage.length; i++)
+      subdivisionPixels[i] = coverageColors[Math.round(Math.min(1, coverage[i])*coverageSteps)];
+  }
+  ctx.putImageData(subdivisionImage, 0, 0);
+}
+// Replay the same orbit after a view change so paused points stay in place.
+function step() {
+  randomState ^= randomState << 13;
+  randomState ^= randomState >>> 17;
+  randomState ^= randomState << 5;
+  const corner = Math.floor((randomState >>> 0) * 3 / 4294967296);
+  pointX = (pointX + corner * .5) / 2;
+  pointY = (pointY + (corner === 1 ? 0 : 1)) / 2;
+}
+function restartOrbit() {
+  image = ctx.createImageData(canvas.width, canvas.height);
+  pixels = new Uint32Array(image.data.buffer);
+  pixels.fill(paperPixel);
+  plotted = 0n;
+  randomState = seed;
+  pointX = pointY = .5;
+  for (let i = 0; i < 52; i++) step();
+}
+function chaos(x, y, side, height) {
+  const goal = paused ? progress : target;
+  const deadline = performance.now() + 8;
+  while (plotted < goal && performance.now() < deadline) {
+    const remaining = goal - plotted;
+    const n = remaining > 8192n ? 8192 : Number(remaining);
+    for (let i = 0; i < n; i++) {
+      step();
+      const px = Math.floor(x + pointX * side), py = Math.floor(y + pointY * height);
+      if (px >= 0 && py >= 0 && px < canvas.width && py < canvas.height)
+        pixels[py * canvas.width + px] = inkPixel;
+    }
+    plotted += BigInt(n);
+  }
+  if (plotted > progress) progress = plotted;
+  ctx.putImageData(image, 0, 0);
+  if (plotted < goal) schedule();
+}
+function render() {
+  pendingFrame = 0;
+  const scale = fitScale() * zoom;
+  const side = scale * canvas.width / cssWidth;
+  const height = altitude * scale * canvas.height / cssHeight;
+  const x = canvas.width/2 - centerX * side;
+  const y = canvas.height/2 - centerY * height / altitude;
+  let status;
+  if (method === 'depth') {
+    subdivision(x, y, side, height);
+    status = 'Complete · depth ' + countLabel;
+  } else {
+    if (dirty) restartOrbit();
+    chaos(x, y, side, height);
+    status = plotted < progress ? 'Redrawing' : progress === target ? 'Complete' : paused ? 'Paused' : 'Drawing';
+    status += ' · ' + plotted.toLocaleString() + ' points';
+  }
+  dirty = false;
+  if (el('state').textContent !== status) el('state').textContent = status;
+  el('pause').disabled = method !== 'points' || progress === target;
+  el('pause').textContent = paused ? 'Resume' : 'Pause';
+  el('save').disabled = method === 'points' && (plotted < progress || (!paused && progress < target));
 }
 function draw() {
   const count = integer(el('count').value);
@@ -282,54 +272,101 @@ function draw() {
     el('count').setCustomValidity('Enter a nonnegative whole number with at most 100,000 digits, for example 8 or 1e12.');
     el('count').reportValidity(); return;
   }
-  const width = el('width').valueAsNumber, height = el('height').valueAsNumber;
-  const scale = Math.min(1, 1400/width, 1000/height);
-  job = {type:'start', width, height, pw:Math.max(1,Math.round(width*scale)),
-    ph:Math.max(1,Math.round(height*scale)), method:selected, count};
-  if (worker) worker.terminate();
-  worker = new Worker(workerUrl);
-  const active = worker;
-  paused = finished = false;
-  const canvas = el('preview');
-  canvas.width = job.pw; canvas.height = job.ph;
-  el('size').textContent = width.toLocaleString()+' × '+height.toLocaleString()+' px';
-  el('state').textContent = 'Drawing…'; buttons();
-  worker.onerror = event => {
-    if (active !== worker) return;
-    el('state').textContent = 'Drawing failed. '+event.message;
-    el('pause').disabled = el('save').disabled = true;
-  };
-  worker.onmessage = ({data}) => {
-    if (active !== worker) { data.bitmap?.close(); return; }
-    if (data.type === 'frame') {
-      canvas.getContext('2d').drawImage(data.bitmap, 0, 0); data.bitmap.close();
-      paused = data.paused; finished = data.finished;
-      statusText = finished ? 'Complete' : paused ? 'Paused' : 'Drawing';
-      if (job.method === 'points') statusText += ' · '+BigInt(data.done).toLocaleString()+' points';
-      else statusText += ' · depth '+(job.count.length < 20 ? job.count : job.count.slice(0,1)+'… ('+job.count.length+' digits)');
-      el('state').textContent = statusText; buttons();
-    } else if (data.type === 'saving') el('state').textContent = 'Encoding PNG · '+data.percent+'%';
-    else if (data.type === 'saved') {
-      const url = URL.createObjectURL(data.blob), a = document.createElement('a');
-      a.href = url; a.download = 'sierpinski-'+job.method+'-'+job.width+'x'+job.height+'.png'; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      el('state').textContent = statusText; buttons();
-    } else if (data.type === 'saveError') {
-      el('state').textContent = 'Export failed. '+data.message; buttons();
-    }
-  };
-  worker.postMessage(job);
+  method = selected;
+  target = BigInt(count);
+  countLabel = count.length < 20 ? count : count[0]+'… ('+count.length+' digits)';
+  seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+  paused = false;
+  progress = 0n;
+  image = pixels = null;
+  changeView();
 }
 el('settings').onsubmit = event => { event.preventDefault(); draw(); };
-el('pause').onclick = () => {
-  el('pause').disabled = el('save').disabled = true;
-  worker.postMessage({type:paused ? 'resume' : 'pause'});
-};
+el('pause').onclick = () => { paused = !paused; schedule(); };
 el('save').onclick = () => {
-  el('save').disabled = el('pause').disabled = true;
-  el('state').textContent = 'Encoding PNG…';
-  worker.postMessage({type:'save'});
+  const filename = 'sierpinski-'+method+'-'+canvas.width+'x'+canvas.height+'.png';
+  canvas.toBlob(blob => {
+    if (!blob) { el('state').textContent = 'PNG export failed'; return; }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }, 'image/png');
 };
+
+// Keep the world point under the previous anchor at the new anchor.
+function navigate(from, to, factor = 1) {
+  const oldScale = fitScale() * zoom;
+  zoom = Math.max(.125, Math.min(2 ** 28, zoom * factor));
+  const scale = fitScale() * zoom;
+  centerX += (from.x-cssWidth/2)/oldScale - (to.x-cssWidth/2)/scale;
+  centerY += (from.y-cssHeight/2)/oldScale - (to.y-cssHeight/2)/scale;
+  changeView();
+}
+function zoomCenter(factor) {
+  const center = {x:cssWidth/2, y:cssHeight/2};
+  navigate(center, center, factor);
+}
+function fit() {
+  centerX = .5; centerY = altitude/2; zoom = 1;
+  changeView();
+}
+el('zoomIn').onclick = () => zoomCenter(2);
+el('zoomOut').onclick = () => zoomCenter(.5);
+el('fit').onclick = fit;
+function position(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {x:event.clientX - rect.left, y:event.clientY - rect.top};
+}
+canvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? cssHeight : 1;
+  const anchor = position(event);
+  navigate(anchor, anchor, Math.exp(-event.deltaY * unit * .002));
+}, {passive:false});
+const pointers = new Map();
+function gesture() {
+  const [a,b] = pointers.values();
+  if (!b) return {anchor:a, span:0};
+  return {anchor:{x:(a.x+b.x)/2, y:(a.y+b.y)/2}, span:Math.hypot(a.x-b.x, a.y-b.y)};
+}
+canvas.onpointerdown = event => {
+  if (event.button !== 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, position(event));
+  canvas.classList.add('dragging');
+};
+canvas.onpointermove = event => {
+  if (!pointers.has(event.pointerId)) return;
+  const before = gesture();
+  pointers.set(event.pointerId, position(event));
+  const after = gesture();
+  navigate(before.anchor, after.anchor, before.span && after.span ? after.span/before.span : 1);
+};
+function endPointer(event) {
+  pointers.delete(event.pointerId);
+  canvas.classList.toggle('dragging', pointers.size > 0);
+}
+canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = endPointer;
+canvas.onkeydown = event => {
+  const offsets = {ArrowLeft:[60,0], ArrowRight:[-60,0], ArrowUp:[0,60], ArrowDown:[0,-60]};
+  if (event.key in offsets) {
+    const [x,y] = offsets[event.key];
+    navigate({x:0,y:0}, {x,y});
+  } else if (event.key === '+' || event.key === '=') zoomCenter(2);
+  else if (event.key === '-') zoomCenter(.5);
+  else if (event.key === 'Home') fit();
+  else return;
+  event.preventDefault();
+};
+new ResizeObserver(resize).observe(canvas);
+window.addEventListener('resize', resize);
+function watchDensity() {
+  matchMedia('(resolution: '+window.devicePixelRatio+'dppx)').addEventListener('change', () => {
+    resize(); watchDensity();
+  }, {once:true});
+}
+watchDensity();
+resize();
 draw();
 </script>
 </body></html>
