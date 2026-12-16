@@ -2,7 +2,9 @@
 layout: null
 artifact: true
 title: "Sierpiński triangle"
-description: "Pan and zoom a Sierpiński triangle drawn by subdivision or the chaos game, and save the current view as a PNG."
+description: "Explore the Sierpiński triangle in an interactive fractal viewer. Adjust the subdivision depth, plot points with the chaos game, zoom in, and save a PNG."
+image: "/sierpinski-preview.png"
+image_alt: "Blue Sierpiński triangle with five levels of nested triangular cutouts on an ivory background."
 ---
 <!doctype html>
 <html lang="en">
@@ -11,6 +13,16 @@ description: "Pan and zoom a Sierpiński triangle drawn by subdivision or the ch
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ page.title | escape }}</title>
 <meta name="description" content="{{ page.description | escape }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ page.url | absolute_url | escape }}">
+<meta property="og:title" content="{{ page.title | escape }}">
+<meta property="og:description" content="{{ page.description | escape }}">
+<meta property="og:image" content="{{ page.image | absolute_url | escape }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ page.image_alt | escape }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="{{ page.image | absolute_url | escape }}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f9f8f3'/%3E%3Cpath d='M16 2 23 15H9zM9 15l7 13H2zM23 15l7 13H16z' fill='%232637be'/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;--bg:#f3f2ec;--panel:#faf9f4;--ink:#20211f;--quiet:#575b55;--line:#b6b9af;--accent:#2637be}
@@ -43,6 +55,7 @@ section{min-width:0;display:flex;flex-direction:column}
 .bar button{padding:4px 10px;font-size:12px}
 .view-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .stage{position:relative;min-height:330px;height:clamp(420px,67vh,760px)}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#f9f8f3;pointer-events:none}
 canvas{display:block;width:100%;height:100%;background:#f9f8f3;touch-action:none;cursor:grab}
 canvas.dragging{cursor:grabbing}canvas:focus-visible{outline-offset:-3px}
 footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overflow-wrap:anywhere}#state{color:var(--ink)}
@@ -57,7 +70,7 @@ footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overfl
 <form id="settings">
 <fieldset><legend>Construction</legend>
 <label for="method">Method</label><select id="method"><option value="depth">Subdivision</option><option value="points">Chaos game</option></select>
-<label id="countLabel" for="count">Depth N</label><input id="count" value="8" required spellcheck="false" autocomplete="off">
+<label id="countLabel" for="count">Depth N</label><input id="count" type="number" min="0" step="1" value="8" required spellcheck="false" autocomplete="off">
 </fieldset>
 <div class="actions"><button class="primary" type="submit">Draw</button><button type="button" id="pause" disabled>Pause</button></div>
 </form>
@@ -68,7 +81,8 @@ footer{border-top:1px solid var(--line);font-size:12px;color:var(--quiet);overfl
 </aside>
 <section aria-labelledby="previewTitle"><div class="bar"><h2 id="previewTitle">Canvas</h2>
 <div class="view-actions"><button type="button" id="zoomOut" aria-label="Zoom out">−</button><button type="button" id="zoomIn" aria-label="Zoom in">+</button><button type="button" id="fit">Fit triangle</button><button type="button" id="save" disabled>Save PNG</button></div></div>
-<div class="stage"><canvas id="preview" tabindex="0" aria-label="Interactive Sierpiński triangle" aria-describedby="hint"></canvas></div>
+<div class="stage"><canvas id="preview" tabindex="0" aria-label="Interactive Sierpiński triangle" aria-describedby="hint"></canvas>
+<img id="poster" src="{{ page.image | relative_url | escape }}" width="1200" height="630" alt="{{ page.image_alt | escape }}"></div>
 <footer><output id="state" aria-live="polite">Starting…</output><span id="hint">Drag to pan · Scroll or pinch to zoom</span></footer>
 </section></div>
 </main>
@@ -90,6 +104,7 @@ let selected = 'depth';
 el('method').onchange = () => {
   counts[selected] = el('count').value;
   selected = el('method').value;
+  el('count').type = selected === 'depth' ? 'number' : 'text';
   el('count').value = counts[selected];
   el('count').setCustomValidity('');
   el('countLabel').textContent = selected === 'depth' ? 'Depth N' : 'Points N';
@@ -261,6 +276,7 @@ function render() {
     status += ' · ' + plotted.toLocaleString() + ' points';
   }
   dirty = false;
+  el('poster').hidden = true;
   if (el('state').textContent !== status) el('state').textContent = status;
   el('pause').disabled = method !== 'points' || progress === target;
   el('pause').textContent = paused ? 'Resume' : 'Pause';
